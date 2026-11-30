@@ -129,3 +129,17 @@ iOS 26 API）。如果你的设备是 iOS 18/17，装不上，需要二选一：
    zoom 转场保留（iOS 18 支持），但"真玻璃"效果会打折。
 
 先把系统版本确认了再决定，不然包打出来也装不上。
+
+---
+
+## 进阶：让 CI 直接签好名（可选）
+
+如果你手里有 **p12 证书 + mobileprovision 描述文件**（付费开发者账号或企业证书），
+可以再往 workflow 里加一个 `sign` job：把证书和描述文件放进仓库 Secrets，
+CI 里 `security import` 之后用 `xcodebuild -exportArchive` 导出已签名 IPA，
+下载下来直接装，省掉本地签名这一步。
+
+免费 Apple ID 走不通这条路——它拿不到可导出的描述文件，只能在设备/电脑上用
+Sideloadly、AltStore 这类工具现签。
+
+需要的话我可以把 `sign` job 加上：没配置 Secrets 就自动跳过，配置了才出签名包。

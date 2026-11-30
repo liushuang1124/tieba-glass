@@ -24,7 +24,7 @@ struct ForumHomeView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(TiebaBackdrop())
-            .navigationTitle("推荐")
+            .navigationTitle("首页")
             .navigationDestination(for: ForumRoute.self) { route in
                 ForumView(forumName: route.name)
                     .navigationTransition(.zoom(sourceID: route.name, in: zoom))

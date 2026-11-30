@@ -75,6 +75,22 @@ public struct TiebaUser: Identifiable, Hashable, Sendable {
     }
 }
 
+public struct TiebaSubPost: Identifiable, Hashable, Sendable {
+    public let id: Int64
+    public let authorName: String
+    public let portrait: String?
+    public let createdAt: Date?
+    public let text: String
+
+    init(id: Int64, authorName: String, portrait: String?, createdAt: Date?, text: String) {
+        self.id = id
+        self.authorName = authorName
+        self.portrait = portrait
+        self.createdAt = createdAt
+        self.text = text
+    }
+}
+
 public struct TiebaThreadPage: Sendable {
     public let forumName: String
     public let title: String

@@ -1,8 +1,15 @@
 import Foundation
 
+public enum TiebaForumSort: String, Sendable {
+    case replyTime = "0"
+    case createTime = "1"
+}
+
 /// 贴吧 API 门面。当前只实现只读浏览：
+/// - `homeFeed`     首页推荐（protobuf）
 /// - `forumThreads` 吧页帖子列表（旧 form 通道）
 /// - `threadPage`   帖子正文（multipart + protobuf）
+/// - `subPosts`     楼中楼（multipart + protobuf）
 public struct TiebaClient: Sendable {
     public var identity: TiebaClientIdentity
     public var transport: TiebaTransport
@@ -21,16 +28,25 @@ public struct TiebaClient: Sendable {
         self.credentials = credentials
     }
 
-    public func forumThreads(forum: String, page: Int) async throws -> [ForumThread] {
-        let query: [String: String] = [
+    public func forumThreads(
+        forum: String,
+        page: Int,
+        sort: TiebaForumSort = .replyTime,
+        onlyGood: Bool = false
+    ) async throws -> [ForumThread] {
+        var query: [String: String] = [
             "_client_version": "12.64.1.1",
             "_client_type": "2",
             "model": "Pixel",
             "net_type": "1",
             "kw": forum,
             "pn": String(page),
-            "rn": "30"
+            "rn": "30",
+            "sort_type": sort.rawValue
         ]
+        if onlyGood {
+            query["is_good"] = "1"
+        }
         let data = try await transport.getJSON(
             host: "https://tiebac.baidu.com",
             path: "/c/f/frs/page",
@@ -81,6 +97,27 @@ public struct TiebaClient: Sendable {
             cookie: credentials?.cookieHeader
         )
         return try PbPageCodec.decodePage(data)
+    }
+
+    /// 楼中楼。匿名可读，登录后带 BDUSS。
+    public func subPosts(threadID: Int64, postID: Int64, page: Int = 1) async throws -> [TiebaSubPost] {
+        let payload = PbFloorCodec.encodeRequest(
+            threadID: threadID,
+            postID: postID,
+            page: page,
+            identity: identity,
+            credentials: credentials
+        )
+        let data = try await transport.postProtobuf(
+            host: "https://tieba.baidu.com",
+            path: "/c/f/pb/floor",
+            query: ["cmd": "302002", "format": "protobuf"],
+            payload: payload,
+            stoken: stoken ?? credentials?.stoken,
+            cookie: credentials?.cookieHeader,
+            headers: ["X-BD-DATA-TYPE": "protobuf"]
+        )
+        return try PbFloorCodec.decode(data)
     }
 
     /// 当前登录用户。走 web 端 newmoindex，返回 uid / 昵称 / 头像 / tbs。

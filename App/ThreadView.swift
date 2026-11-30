@@ -7,6 +7,7 @@ struct ThreadView: View {
 
     @State private var model = ThreadDetailModel()
     @State private var selectedImage: TiebaImage?
+    @State private var subPostTarget: TiebaPost?
 
     var body: some View {
         ScrollView {
@@ -20,9 +21,15 @@ struct ThreadView: View {
                 }
 
                 ForEach(model.posts) { post in
-                    PostCard(post: post) { image in
-                        selectedImage = image
-                    }
+                    PostCard(
+                        post: post,
+                        onImageTap: { image in
+                            selectedImage = image
+                        },
+                        onOpenSubPosts: { target in
+                            subPostTarget = target
+                        }
+                    )
                 }
 
                 if model.isLoading {
@@ -48,12 +55,16 @@ struct ThreadView: View {
         .fullScreenCover(item: $selectedImage) { image in
             MediaViewerView(images: model.allImages, startID: image.id)
         }
+        .sheet(item: $subPostTarget) { post in
+            SubPostSheet(threadID: route.threadID, post: post)
+        }
     }
 }
 
 struct PostCard: View {
     let post: TiebaPost
     let onImageTap: (TiebaImage) -> Void
+    let onOpenSubPosts: (TiebaPost) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -77,9 +88,14 @@ struct PostCard: View {
             content
 
             if post.subPostCount > 0 {
-                Text("\(post.subPostCount) 条楼中楼")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
+                Button {
+                    onOpenSubPosts(post)
+                } label: {
+                    Text("\(post.subPostCount) 条楼中楼")
+                        .font(.caption2)
+                        .foregroundStyle(TiebaTheme.accent)
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(14)

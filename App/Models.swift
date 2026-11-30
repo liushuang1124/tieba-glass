@@ -76,23 +76,27 @@ final class ForumFeedModel {
 
     private var page = 0
     private var hasMore = true
+    private var sort: TiebaForumSort = .replyTime
+    private var onlyGood = false
     private let client: TiebaClient
 
     init(client: TiebaClient? = nil) {
         self.client = client ?? AccountStore.shared.client
     }
 
-    func loadIfNeeded(forum: String) async {
+    func loadIfNeeded(forum: String, sort: TiebaForumSort, onlyGood: Bool) async {
         guard threads.isEmpty, !isLoading else { return }
-        await reload(forum: forum)
+        await reload(forum: forum, sort: sort, onlyGood: onlyGood)
     }
 
-    func reload(forum: String) async {
+    func reload(forum: String, sort: TiebaForumSort, onlyGood: Bool) async {
+        self.sort = sort
+        self.onlyGood = onlyGood
         isLoading = true
         errorText = nil
         defer { isLoading = false }
         do {
-            let list = try await client.forumThreads(forum: forum, page: 1)
+            let list = try await client.forumThreads(forum: forum, page: 1, sort: sort, onlyGood: onlyGood)
             threads = list
             page = 1
             hasMore = list.count >= 20
@@ -107,7 +111,7 @@ final class ForumFeedModel {
         defer { isLoading = false }
         do {
             let next = page + 1
-            let list = try await client.forumThreads(forum: forum, page: next)
+            let list = try await client.forumThreads(forum: forum, page: next, sort: sort, onlyGood: onlyGood)
             if list.isEmpty {
                 hasMore = false
             } else {

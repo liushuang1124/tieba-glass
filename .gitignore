@@ -9,3 +9,4 @@ xcuserdata/
 .DS_Store
 .auth/
 tools/auto_publish.py
+__pycache__/

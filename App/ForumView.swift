@@ -6,11 +6,15 @@ struct ForumView: View {
     let forumName: String
 
     @State private var model = ForumFeedModel()
+    @State private var onlyGood = false
+    @State private var sort: TiebaForumSort = .replyTime
     @Namespace private var zoom
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
+                filterBar
+
                 ForEach(model.threads) { thread in
                     NavigationLink(value: ThreadRoute(threadID: thread.id, forum: forumName)) {
                         ThreadRow(thread: thread)
@@ -41,12 +45,43 @@ struct ForumView: View {
         .background(TiebaBackdrop())
         .navigationTitle(forumName)
         .navigationBarTitleDisplayMode(.inline)
-        .refreshable { await model.reload(forum: forumName) }
-        .task { await model.loadIfNeeded(forum: forumName) }
+        .refreshable { await model.reload(forum: forumName, sort: sort, onlyGood: onlyGood) }
+        .task { await model.loadIfNeeded(forum: forumName, sort: sort, onlyGood: onlyGood) }
+        .onChange(of: onlyGood) { _, _ in
+            Task { await model.reload(forum: forumName, sort: sort, onlyGood: onlyGood) }
+        }
+        .onChange(of: sort) { _, _ in
+            Task { await model.reload(forum: forumName, sort: sort, onlyGood: onlyGood) }
+        }
         .navigationDestination(for: ThreadRoute.self) { route in
             ThreadView(route: route)
                 .navigationTransition(.zoom(sourceID: route.threadID, in: zoom))
         }
+    }
+
+    private var filterBar: some View {
+        HStack(spacing: 10) {
+            Picker("分类", selection: $onlyGood) {
+                Text("最新").tag(false)
+                Text("精华").tag(true)
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: 170)
+
+            Menu {
+                Picker("排序", selection: $sort) {
+                    Text("回复时间").tag(TiebaForumSort.replyTime)
+                    Text("发帖时间").tag(TiebaForumSort.createTime)
+                }
+            } label: {
+                Label(sort == .replyTime ? "回复时间" : "发帖时间", systemImage: "arrow.up.arrow.down")
+                    .font(.footnote)
+            }
+            .glassPill()
+
+            Spacer(minLength: 0)
+        }
+        .padding(.bottom, 2)
     }
 }
 

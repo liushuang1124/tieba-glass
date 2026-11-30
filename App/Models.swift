@@ -13,6 +13,62 @@ struct ThreadRoute: Hashable {
 
 @MainActor
 @Observable
+final class HomeFeedModel {
+    var threads: [ForumThread] = []
+    var isLoading = false
+    var errorText: String?
+
+    private var page = 0
+    private var hasMore = true
+    private var isLoaded = false
+
+    func loadIfNeeded() async {
+        guard !isLoaded else { return }
+        await reload()
+    }
+
+    func reload() async {
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        do {
+            let list = try await AccountStore.shared.client.homeFeed(page: 1)
+            threads = list
+            page = 1
+            hasMore = !list.isEmpty
+            isLoaded = true
+        } catch {
+            errorText = message(for: error)
+        }
+    }
+
+    func loadMore() async {
+        guard hasMore, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let list = try await AccountStore.shared.client.homeFeed(page: page + 1)
+            if list.isEmpty {
+                hasMore = false
+            } else {
+                threads.append(contentsOf: list)
+                page += 1
+            }
+        } catch {
+            hasMore = false
+        }
+    }
+
+    private func message(for error: Error) -> String {
+        if let localized = error as? LocalizedError, let description = localized.errorDescription {
+            return description
+        }
+        return error.localizedDescription
+    }
+}
+
+@MainActor
+@Observable
 final class ForumFeedModel {
     var threads: [ForumThread] = []
     var isLoading = false

@@ -45,7 +45,8 @@ public struct TiebaTransport: Sendable {
         query: [String: String],
         payload: Data,
         stoken: String?,
-        cookie: String? = nil
+        cookie: String? = nil,
+        headers: [String: String] = [:]
     ) async throws -> Data {
         guard var components = URLComponents(string: host + path) else {
             throw TiebaError.badResponse
@@ -60,6 +61,7 @@ public struct TiebaTransport: Sendable {
         if let cookie, !cookie.isEmpty {
             request.setValue(cookie, forHTTPHeaderField: "Cookie")
         }
+        headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
         request.httpBody = TiebaMultipart.body(payload: payload, stoken: stoken)
         return try await send(request)
     }

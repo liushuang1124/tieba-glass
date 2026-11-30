@@ -69,7 +69,7 @@ enum PbPageCodec {
         return root.data
     }
 
-    private static func encodeCommon(
+    static func encodeCommon(
         _ identity: TiebaClientIdentity,
         credentials: TiebaCredentials?,
         into writer: inout ProtoWriter

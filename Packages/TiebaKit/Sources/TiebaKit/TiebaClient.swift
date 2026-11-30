@@ -40,7 +40,28 @@ public struct TiebaClient: Sendable {
             userAgent: "bdtb for Android 7.2.0.0",
             cookie: credentials?.cookieHeader
         )
-        return try Self.parseThreadList(data)
+        return try Self.parseThreadList(data, forum: forum)
+    }
+
+    /// 首页推荐流。匿名可用；登录后会带 BDUSS，推荐更贴近账号画像。
+    public func homeFeed(page: Int) async throws -> [ForumThread] {
+        let loadType = page <= 1 ? 1 : 2
+        let payload = PbFeedCodec.encodeRequest(
+            page: page,
+            loadType: loadType,
+            identity: identity,
+            credentials: credentials
+        )
+        let data = try await transport.postProtobuf(
+            host: "https://tieba.baidu.com",
+            path: "/c/f/excellent/personalized",
+            query: ["cmd": "309264"],
+            payload: payload,
+            stoken: stoken ?? credentials?.stoken,
+            cookie: credentials?.cookieHeader ?? "ka=open",
+            headers: ["X-BD-DATA-TYPE": "protobuf"]
+        )
+        return try PbFeedCodec.decode(data)
     }
 
     public func threadPage(threadID: Int64, page: Int) async throws -> TiebaThreadPage {
@@ -104,7 +125,7 @@ public struct TiebaClient: Sendable {
 
     // MARK: - JSON 映射（字段名以线上返回为准）
 
-    static func parseThreadList(_ data: Data) throws -> [ForumThread] {
+    static func parseThreadList(_ data: Data, forum: String? = nil) throws -> [ForumThread] {
         guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw TiebaError.badResponse
         }
@@ -178,7 +199,8 @@ public struct TiebaClient: Sendable {
                 isGood: stringValue(raw["is_good"]) == "1",
                 lastReplyAt: seconds > 0 ? Date(timeIntervalSince1970: TimeInterval(seconds)) : nil,
                 abstractText: abstract,
-                previewImages: images
+                previewImages: images,
+                forumName: forum
             ))
         }
         return threads

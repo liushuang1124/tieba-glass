@@ -43,6 +43,8 @@ public struct ForumThread: Identifiable, Hashable, Sendable {
     public let lastReplyAt: Date?
     public let abstractText: String
     public let previewImages: [TiebaImage]
+    /// 吧页列表里等于当前吧名；推荐流里是帖子所属的吧。
+    public var forumName: String? = nil
 }
 
 public enum PostBlock: Hashable, Sendable {

@@ -1,8 +1,11 @@
 import SwiftUI
+import TiebaKit
 
 struct ForumHomeView: View {
     @State private var path = NavigationPath()
     @State private var query = ""
+    @State private var model = HomeFeedModel()
+    @State private var account = AccountStore.shared
     @Namespace private var zoom
 
     private let suggestions = ["iphone", "ios", "数码", "原神", "汽车", "摄影"]
@@ -10,10 +13,10 @@ struct ForumHomeView: View {
     var body: some View {
         NavigationStack(path: $path) {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                LazyVStack(spacing: 10) {
                     searchField
-                    suggestionSection
-                    aboutCard
+                    suggestionStrip
+                    feed
                 }
                 .padding(.horizontal, TiebaTheme.pagePadding)
                 .padding(.top, 6)
@@ -21,11 +24,20 @@ struct ForumHomeView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(TiebaBackdrop())
-            .navigationTitle("贴吧")
+            .navigationTitle("推荐")
             .navigationDestination(for: ForumRoute.self) { route in
                 ForumView(forumName: route.name)
                     .navigationTransition(.zoom(sourceID: route.name, in: zoom))
             }
+            .navigationDestination(for: ThreadRoute.self) { route in
+                ThreadView(route: route)
+                    .navigationTransition(.zoom(sourceID: "feed-\(route.threadID)", in: zoom))
+            }
+            // 登录状态变化时重新拉推荐，匿名和登录的推荐不一样
+            .task(id: account.isLoggedIn) {
+                await model.reload()
+            }
+            .refreshable { await model.reload() }
         }
     }
 
@@ -53,43 +65,48 @@ struct ForumHomeView: View {
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
     }
 
-    private var suggestionSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("常去")
-                .font(.headline)
-            LazyVGrid(
-                columns: [
-                    GridItem(.flexible(), spacing: 8),
-                    GridItem(.flexible(), spacing: 8),
-                    GridItem(.flexible(), spacing: 8)
-                ],
-                spacing: 8
-            ) {
+    private var suggestionStrip: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
                 ForEach(suggestions, id: \.self) { name in
                     NavigationLink(value: ForumRoute(name: name)) {
                         Text(name)
-                            .font(.subheadline)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 9)
-                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                            .font(.footnote)
+                            .glassPill()
                     }
                     .buttonStyle(.plain)
                     .matchedTransitionSource(id: name, in: zoom)
                 }
             }
+            .padding(.vertical, 2)
         }
     }
 
-    private var aboutCard: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Label("只读浏览", systemImage: "eye")
-                .font(.footnote.weight(.semibold))
-            Text("匿名请求贴吧公开接口，不登录、不写入。图片按贴吧原版规则排版，不裁成奇怪的比例。")
+    @ViewBuilder
+    private var feed: some View {
+        if model.threads.isEmpty, model.isLoading {
+            ProgressView()
+                .padding(.vertical, 40)
+        }
+
+        ForEach(model.threads) { thread in
+            NavigationLink(value: ThreadRoute(threadID: thread.id, forum: thread.forumName ?? "")) {
+                FeedThreadCard(thread: thread)
+            }
+            .buttonStyle(.plain)
+            .matchedTransitionSource(id: "feed-\(thread.id)", in: zoom)
+            .onAppear {
+                guard thread.id == model.threads.last?.id else { return }
+                Task { await model.loadMore() }
+            }
+        }
+
+        if let errorText = model.errorText, model.threads.isEmpty {
+            Text(errorText)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+                .padding(.vertical, 24)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .glassCard()
     }
 
     private func openQuery() {
@@ -97,5 +114,52 @@ struct ForumHomeView: View {
         guard !name.isEmpty else { return }
         path.append(ForumRoute(name: name))
         query = ""
+    }
+}
+
+/// 推荐流卡片：比吧页列表更接近原版首页——标题、正文摘要、图片区、底部作者/回复。
+struct FeedThreadCard: View {
+    let thread: ForumThread
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            if let forum = thread.forumName, !forum.isEmpty {
+                Text("#\(forum)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(TiebaTheme.accent)
+            }
+
+            Text(thread.title)
+                .font(.headline)
+                .foregroundStyle(.primary)
+                .lineLimit(3)
+                .multilineTextAlignment(.leading)
+
+            if !thread.abstractText.isEmpty {
+                Text(thread.abstractText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
+            }
+
+            if !thread.previewImages.isEmpty {
+                TiebaMediaGrid(images: thread.previewImages, onTap: { _ in })
+                    .allowsHitTesting(false)
+            }
+
+            HStack(spacing: 8) {
+                AvatarView(portrait: thread.portrait, size: 20)
+                Text(thread.authorName)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
+                Label("\(thread.replyCount)", systemImage: "bubble.right")
+                Label("\(thread.viewCount)", systemImage: "eye")
+            }
+            .font(.caption2)
+            .foregroundStyle(.secondary)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

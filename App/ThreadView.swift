@@ -41,7 +41,7 @@ struct ThreadView: View {
             .padding(.vertical, 12)
         }
         .background(TiebaBackdrop())
-        .navigationTitle(model.title ?? route.forum)
+        .navigationTitle(model.title ?? (route.forum.isEmpty ? "帖子" : route.forum))
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await model.reload(route: route) }
         .task { await model.loadIfNeeded(route: route) }

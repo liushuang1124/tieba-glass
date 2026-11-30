@@ -1,0 +1,101 @@
+import SwiftUI
+
+struct ForumHomeView: View {
+    @State private var path = NavigationPath()
+    @State private var query = ""
+    @Namespace private var zoom
+
+    private let suggestions = ["iphone", "ios", "数码", "原神", "汽车", "摄影"]
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    searchField
+                    suggestionSection
+                    aboutCard
+                }
+                .padding(.horizontal, TiebaTheme.pagePadding)
+                .padding(.top, 6)
+                .padding(.bottom, 36)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(TiebaBackdrop())
+            .navigationTitle("贴吧")
+            .navigationDestination(for: ForumRoute.self) { route in
+                ForumView(forumName: route.name)
+                    .navigationTransition(.zoom(sourceID: route.name, in: zoom))
+            }
+        }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("搜贴吧，例如 iphone", text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .submitLabel(.go)
+                .onSubmit(openQuery)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+    }
+
+    private var suggestionSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("常去")
+                .font(.headline)
+            LazyVGrid(
+                columns: [
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8),
+                    GridItem(.flexible(), spacing: 8)
+                ],
+                spacing: 8
+            ) {
+                ForEach(suggestions, id: \.self) { name in
+                    NavigationLink(value: ForumRoute(name: name)) {
+                        Text(name)
+                            .font(.subheadline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 9)
+                            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                    .matchedTransitionSource(id: name, in: zoom)
+                }
+            }
+        }
+    }
+
+    private var aboutCard: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("只读浏览", systemImage: "eye")
+                .font(.footnote.weight(.semibold))
+            Text("匿名请求贴吧公开接口，不登录、不写入。图片按贴吧原版规则排版，不裁成奇怪的比例。")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassCard()
+    }
+
+    private func openQuery() {
+        let name = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        path.append(ForumRoute(name: name))
+        query = ""
+    }
+}

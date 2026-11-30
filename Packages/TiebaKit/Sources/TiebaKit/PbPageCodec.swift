@@ -1,0 +1,181 @@
+import Foundation
+
+/// 客户端身份参数。`X-App-*` 那套在贴吧这边对应 `CommonRequest` 里的设备字段，
+/// 匿名请求也必须有；字段号来自 Protos/CommonRequest.proto。
+public struct TiebaClientIdentity: Sendable {
+    public var clientID: String
+    public var timestamp: Int64
+    public var screenWidth: Int
+    public var screenHeight: Int
+    public var screenScale: Double
+    public var osVersion: String
+    public var model: String
+
+    public init(
+        clientID: String = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased(),
+        timestamp: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+        screenWidth: Int = 1170,
+        screenHeight: Int = 2532,
+        screenScale: Double = 3.0,
+        osVersion: String = "26.0",
+        model: String = "iPhone"
+    ) {
+        self.clientID = clientID
+        self.timestamp = timestamp
+        self.screenWidth = screenWidth
+        self.screenHeight = screenHeight
+        self.screenScale = screenScale
+        self.osVersion = osVersion
+        self.model = model
+    }
+}
+
+/// PbPageRequest 的编码 / PbPageResponse 的解码。
+/// 字段号和 Python 原型（tiebakit.py）逐一对齐，单元测试里有黄金字节样本。
+enum PbPageCodec {
+
+    // MARK: - 请求
+
+    static func encodeRequest(
+        threadID: Int64,
+        page: Int,
+        sort: Int,
+        identity: TiebaClientIdentity
+    ) -> Data {
+        var common = ProtoWriter()
+        encodeCommon(identity, into: &common)
+
+        var payload = ProtoWriter()
+        payload.field(2, varint: 0)                       // mark
+        payload.field(4, varint: UInt64(threadID))        // kz = tid
+        payload.field(5, varint: 0)                       // lz = 只看楼主
+        payload.field(6, varint: UInt64(sort))            // r  = 排序
+        payload.field(8, varint: 1)                       // with_floor
+        payload.field(9, varint: 4)                       // floor_rn
+        payload.field(13, varint: 15)                     // rn = 每页楼层数
+        payload.field(14, varint: UInt64(identity.screenWidth))
+        payload.field(15, varint: UInt64(identity.screenHeight))
+        payload.field(16, double: identity.screenScale)
+        payload.field(17, varint: 2)                      // q_type
+        payload.field(18, varint: UInt64(page))           // pn
+        payload.field(25, bytes: common.data)             // common
+        payload.field(56, varint: 0)                      // forum_id
+        payload.field(74, varint: 1)                      // floor_sort_type
+        payload.field(75, varint: 2)                      // source_type
+
+        var root = ProtoWriter()
+        root.field(1, bytes: payload.data)
+        return root.data
+    }
+
+    private static func encodeCommon(_ identity: TiebaClientIdentity, into writer: inout ProtoWriter) {
+        writer.field(1, varint: 2)                          // _client_type
+        writer.field(2, string: "12.52.1.0")                // _client_version
+        writer.field(3, string: identity.clientID)          // _client_id
+        writer.field(6, string: "1020031h")                 // from
+        writer.field(7, string: identity.clientID)          // cuid
+        writer.field(8, varint: UInt64(identity.timestamp)) // _timestamp
+        writer.field(9, string: identity.model)             // model
+        writer.field(12, varint: 1)                         // net_type
+        writer.field(24, string: "1.0.3")                   // pversion
+        writer.field(25, string: identity.osVersion)        // _os_version
+        writer.field(26, string: "Apple")                   // brand
+        writer.field(32, string: identity.clientID)         // cuid_galaxy2
+        writer.field(37, varint: UInt64(identity.screenWidth))   // scr_w
+        writer.field(38, varint: UInt64(identity.screenHeight))  // scr_h
+        writer.field(39, double: identity.screenScale)      // scr_dip
+        writer.field(40, varint: 0)                         // q_type
+        writer.field(41, varint: 0)                         // is_teenager
+        writer.field(62, string: "tieba/12.52.1.0")         // user_agent
+        writer.field(63, varint: 1)                         // personalized_rec_switch
+    }
+
+    // MARK: - 响应
+
+    static func decodePage(_ data: Data) throws -> TiebaThreadPage {
+        let root = ProtoReader.parse(data)
+        let error = root.message(1)
+        let code = error.int(1)
+        if code != 0 {
+            let message = error.string(3).isEmpty ? error.string(2) : error.string(3)
+            throw TiebaError.server(code: code, message: message)
+        }
+
+        let payload = root.message(2)
+        guard !payload.isEmpty else { throw TiebaError.badResponse }
+
+        let forumName = payload.message(2).string(2)
+        let pageInfo = payload.message(3)
+        let thread = payload.message(8)
+
+        // 楼层里的 author 只带 id，昵称在顶层 user_list 里，必须 join。
+        var users: [Int64: (name: String, portrait: String)] = [:]
+        for user in payload.messages(13) {
+            let uid = Int64(user.uint(2))
+            let name = user.string(4).isEmpty ? user.string(3) : user.string(4)
+            users[uid] = (name, user.string(5))
+        }
+
+        var posts: [TiebaPost] = []
+        for raw in payload.messages(6) {
+            let pid = Int64(raw.uint(1))
+            let authorID = Int64(raw.uint(19))
+            let author = raw.message(23)
+
+            var name = author.string(4).isEmpty ? author.string(3) : author.string(4)
+            var portrait = author.string(5)
+            if name.isEmpty, let cached = users[authorID] {
+                name = cached.name
+                portrait = cached.portrait
+            }
+
+            var blocks: [PostBlock] = []
+            for content in raw.messages(5) {
+                let text = content.string(2)
+                if !text.isEmpty {
+                    blocks.append(.text(text))
+                }
+                let thumb = content.string(4)
+                let big = content.string(6)
+                let origin = content.string(25)
+                if !thumb.isEmpty || !big.isEmpty || !origin.isEmpty {
+                    let thumbnail = URL(string: thumb.isEmpty ? big : thumb)
+                    let full = URL(string: origin.isEmpty ? (big.isEmpty ? thumb : big) : origin)
+                    let image = TiebaImage(
+                        id: "\(pid)-\(blocks.count)",
+                        thumbnail: thumbnail,
+                        original: full,
+                        width: content.int(18),
+                        height: content.int(19)
+                    )
+                    blocks.append(.image(image))
+                }
+            }
+
+            let seconds = TimeInterval(raw.uint(4))
+            posts.append(TiebaPost(
+                id: pid,
+                floor: raw.int(3),
+                authorID: authorID,
+                authorName: name,
+                portrait: portrait.isEmpty ? nil : portrait,
+                createdAt: seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil,
+                blocks: blocks,
+                subPostCount: raw.int(13)
+            ))
+        }
+
+        let currentPage = pageInfo.int(3)
+        let totalPage = pageInfo.int(5)
+        let hasMore = pageInfo.int(6) == 1 || (totalPage > 0 && currentPage < totalPage)
+
+        return TiebaThreadPage(
+            forumName: forumName,
+            title: thread.string(3),
+            posts: posts,
+            currentPage: currentPage,
+            totalPage: totalPage,
+            hasMore: hasMore
+        )
+    }
+}

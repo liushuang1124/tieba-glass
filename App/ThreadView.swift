@@ -1,0 +1,152 @@
+import Foundation
+import SwiftUI
+import TiebaKit
+
+struct ThreadView: View {
+    let route: ThreadRoute
+
+    @State private var model = ThreadDetailModel()
+    @State private var selectedImage: TiebaImage?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(spacing: 10) {
+                if let title = model.title, !title.isEmpty {
+                    Text(title)
+                        .font(.title3.weight(.bold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 4)
+                        .padding(.bottom, 2)
+                }
+
+                ForEach(model.posts) { post in
+                    PostCard(post: post) { image in
+                        selectedImage = image
+                    }
+                }
+
+                if model.isLoading {
+                    ProgressView()
+                        .padding(.vertical, 14)
+                }
+
+                if let errorText = model.errorText, model.posts.isEmpty {
+                    Text(errorText)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.vertical, 24)
+                }
+            }
+            .padding(.horizontal, TiebaTheme.pagePadding)
+            .padding(.vertical, 12)
+        }
+        .background(TiebaBackdrop())
+        .navigationTitle(model.title ?? route.forum)
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await model.reload(route: route) }
+        .task { await model.loadIfNeeded(route: route) }
+        .fullScreenCover(item: $selectedImage) { image in
+            MediaViewerView(images: model.allImages, startID: image.id)
+        }
+    }
+}
+
+struct PostCard: View {
+    let post: TiebaPost
+    let onImageTap: (TiebaImage) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                AvatarView(portrait: post.portrait, size: 34)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(post.authorName)
+                        .font(.footnote.weight(.semibold))
+                    if let date = post.createdAt {
+                        Text(date, format: .dateTime.month().day().hour().minute())
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 8)
+                Text("#\(post.floor)")
+                    .font(.caption2.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+
+            content
+
+            if post.subPostCount > 0 {
+                Text("\(post.subPostCount) 条楼中楼")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+
+    private var content: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(groupedBlocks) { group in
+                switch group {
+                case let .text(text, _):
+                    Text(text)
+                        .font(.callout)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                case let .images(images, _):
+                    TiebaMediaGrid(images: images, onTap: onImageTap)
+                }
+            }
+        }
+    }
+
+    /// 贴吧正文是 text/image 交替的块，连续图片必须合并成一组，
+    /// 否则每张图都会单独占一张卡片，和原版排版对不上。
+    private var groupedBlocks: [BlockGroup] {
+        var groups: [BlockGroup] = []
+        for block in post.blocks {
+            switch block {
+            case let .text(text):
+                if let last = groups.last {
+                    switch last {
+                    case let .text(existing, groupID):
+                        groups[groups.count - 1] = .text(existing + text, groupID)
+                    case .images:
+                        groups.append(.text(text, groups.count))
+                    }
+                } else {
+                    groups.append(.text(text, groups.count))
+                }
+            case let .image(image):
+                if let last = groups.last {
+                    switch last {
+                    case let .images(list, groupID):
+                        groups[groups.count - 1] = .images(list + [image], groupID)
+                    case .text:
+                        groups.append(.images([image], groups.count))
+                    }
+                } else {
+                    groups.append(.images([image], groups.count))
+                }
+            }
+        }
+        return groups
+    }
+}
+
+private enum BlockGroup: Identifiable {
+    case text(String, Int)
+    case images([TiebaImage], Int)
+
+    var id: Int {
+        switch self {
+        case let .text(_, identifier):
+            return identifier
+        case let .images(_, identifier):
+            return identifier
+        }
+    }
+}

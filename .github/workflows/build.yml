@@ -1,0 +1,57 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # iOS 26 SDK 需要 Xcode 26。macos-26 镜像自带 Xcode 26；
+    # 如果仓库所在的 GitHub 还没有这个镜像，改成 macos-latest 并确认 Xcode 版本。
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: TiebaKit tests
+        run: |
+          cd Packages/TiebaKit
+          swift test
+
+      - name: Build app
+        run: |
+          xcodebuild \
+            -project TiebaGlass.xcodeproj \
+            -scheme TiebaGlass \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        run: bash scripts/package-unsigned-ipa.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TiebaGlass-unsigned
+          path: dist/
+          if-no-files-found: error

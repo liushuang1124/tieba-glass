@@ -1,0 +1,103 @@
+import Foundation
+
+/// 网络层：三条通道对应贴吧的三套协议。
+/// - `getJSON`      旧版 form 通道（带 MD5 sign），吧页列表
+/// - `postProtobuf` 新版 multipart + protobuf 通道，帖子正文
+public struct TiebaTransport: Sendable {
+    public var userAgent: String
+    public var timeout: TimeInterval
+
+    public init(userAgent: String = "tieba/12.52.1.0", timeout: TimeInterval = 20) {
+        self.userAgent = userAgent
+        self.timeout = timeout
+    }
+
+    func getJSON(
+        host: String,
+        path: String,
+        query: [String: String],
+        signed: Bool,
+        userAgent: String? = nil
+    ) async throws -> Data {
+        var items = query
+        if signed {
+            items["sign"] = TiebaSigner.sign(items)
+        }
+        guard var components = URLComponents(string: host + path) else {
+            throw TiebaError.badResponse
+        }
+        components.queryItems = items.map { URLQueryItem(name: $0.key, value: $0.value) }
+        guard let url = components.url else { throw TiebaError.badResponse }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "GET"
+        request.setValue(userAgent ?? self.userAgent, forHTTPHeaderField: "User-Agent")
+        return try await send(request)
+    }
+
+    func postProtobuf(
+        host: String,
+        path: String,
+        query: [String: String],
+        payload: Data,
+        stoken: String?
+    ) async throws -> Data {
+        guard var components = URLComponents(string: host + path) else {
+            throw TiebaError.badResponse
+        }
+        components.queryItems = query.map { URLQueryItem(name: $0.key, value: $0.value) }
+        guard let url = components.url else { throw TiebaError.badResponse }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("multipart/form-data; boundary=\(TiebaMultipart.boundary)", forHTTPHeaderField: "Content-Type")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        request.httpBody = TiebaMultipart.body(payload: payload, stoken: stoken)
+        return try await send(request)
+    }
+
+    private func send(_ request: URLRequest) async throws -> Data {
+        var request = request
+        request.timeoutInterval = timeout
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            guard let http = response as? HTTPURLResponse else {
+                throw TiebaError.badResponse
+            }
+            guard (200..<300).contains(http.statusCode) else {
+                throw TiebaError.http(http.statusCode)
+            }
+            return data
+        } catch let error as TiebaError {
+            throw error
+        } catch {
+            throw TiebaError.transport(error.localizedDescription)
+        }
+    }
+}
+
+enum TiebaMultipart {
+    /// 官方客户端用的边界，服务端认这个格式；换成随机值也能过，但没必要冒险。
+    static let boundary = "--------7da3d81520810*"
+
+    static func body(payload: Data, stoken: String?) -> Data {
+        var body = Data()
+        func append(_ text: String) {
+            body.append(Data(text.utf8))
+        }
+
+        if let stoken, !stoken.isEmpty {
+            append("--\(boundary)\r\n")
+            append("Content-Disposition: form-data; name=\"stoken\"\r\n\r\n")
+            append("\(stoken)\r\n")
+        }
+
+        append("--\(boundary)\r\n")
+        append("Content-Disposition: form-data; name=\"data\"; filename=\"file\"\r\n")
+        append("Content-Type: application/octet-stream\r\n\r\n")
+        body.append(payload)
+        append("\r\n")
+        append("--\(boundary)--\r\n")
+        return body
+    }
+}

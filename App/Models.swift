@@ -1,0 +1,121 @@
+import Foundation
+import Observation
+import TiebaKit
+
+struct ForumRoute: Hashable {
+    let name: String
+}
+
+struct ThreadRoute: Hashable {
+    let threadID: Int64
+    let forum: String
+}
+
+@MainActor
+@Observable
+final class ForumFeedModel {
+    var threads: [ForumThread] = []
+    var isLoading = false
+    var errorText: String?
+
+    private var page = 0
+    private var hasMore = true
+    private let client: TiebaClient
+
+    init(client: TiebaClient = TiebaClient()) {
+        self.client = client
+    }
+
+    func loadIfNeeded(forum: String) async {
+        guard threads.isEmpty, !isLoading else { return }
+        await reload(forum: forum)
+    }
+
+    func reload(forum: String) async {
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        do {
+            let list = try await client.forumThreads(forum: forum, page: 1)
+            threads = list
+            page = 1
+            hasMore = list.count >= 20
+        } catch {
+            errorText = message(for: error)
+        }
+    }
+
+    func loadMore(forum: String) async {
+        guard hasMore, !isLoading else { return }
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            let next = page + 1
+            let list = try await client.forumThreads(forum: forum, page: next)
+            if list.isEmpty {
+                hasMore = false
+            } else {
+                threads.append(contentsOf: list)
+                page = next
+            }
+        } catch {
+            hasMore = false
+        }
+    }
+
+    private func message(for error: Error) -> String {
+        if let localized = error as? LocalizedError, let description = localized.errorDescription {
+            return description
+        }
+        return error.localizedDescription
+    }
+}
+
+@MainActor
+@Observable
+final class ThreadDetailModel {
+    var title: String?
+    var posts: [TiebaPost] = []
+    var allImages: [TiebaImage] = []
+    var isLoading = false
+    var errorText: String?
+
+    private var isLoaded = false
+    private let client: TiebaClient
+
+    init(client: TiebaClient = TiebaClient()) {
+        self.client = client
+    }
+
+    func loadIfNeeded(route: ThreadRoute) async {
+        guard !isLoaded else { return }
+        await reload(route: route)
+    }
+
+    func reload(route: ThreadRoute) async {
+        isLoading = true
+        errorText = nil
+        defer { isLoading = false }
+        do {
+            let page = try await client.threadPage(threadID: route.threadID, page: 1)
+            title = page.title
+            posts = page.posts
+            allImages = page.posts.flatMap { post in
+                post.blocks.compactMap { block -> TiebaImage? in
+                    if case let .image(image) = block { return image }
+                    return nil
+                }
+            }
+            isLoaded = true
+        } catch {
+            errorText = message(for: error)
+        }
+    }
+
+    private func message(for error: Error) -> String {
+        if let localized = error as? LocalizedError, let description = localized.errorDescription {
+            return description
+        }
+        return error.localizedDescription
+    }
+}

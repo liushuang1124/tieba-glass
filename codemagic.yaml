@@ -1,0 +1,48 @@
+workflows:
+  ios-unsigned:
+    name: TiebaGlass unsigned IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      # Codemagic 会选最新的 Xcode；工程最低 iOS 26，需要 Xcode 26+
+      xcode: latest
+      vars:
+        SCHEME: TiebaGlass
+    scripts:
+      - name: Show toolchain
+        script: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        script: |
+          brew install xcodegen
+
+      - name: Generate Xcode project
+        script: |
+          xcodegen generate
+
+      - name: TiebaKit tests
+        script: |
+          cd Packages/TiebaKit
+          swift test
+
+      - name: Build app
+        script: |
+          xcodebuild \
+            -project TiebaGlass.xcodeproj \
+            -scheme "$SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Package unsigned IPA
+        script: |
+          bash scripts/package-unsigned-ipa.sh
+
+    artifacts:
+      - dist/*.ipa
+      - dist/*.sha256

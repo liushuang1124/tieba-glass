@@ -12,16 +12,22 @@ concurrency:
 
 jobs:
   build:
-    # iOS 26 SDK 需要 Xcode 26。macos-26 镜像自带 Xcode 26；
-    # 如果仓库所在的 GitHub 还没有这个镜像，改成 macos-latest 并确认 Xcode 版本。
-    runs-on: macos-26
+    # macos-26 镜像的 runner 排队太久，macos-15 镜像自带 Xcode 26.3（iOS 26.2 SDK），
+    # 完全够编译这个工程，容量也更充足。
+    runs-on: macos-15
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
-      # macos-26 默认就是 Xcode 26.6，不要再写 sort -V（macOS 的 BSD sort 不支持）。
-      - name: Show Xcode
-        run: xcodebuild -version
+      - name: Select Xcode 26
+        run: |
+          XCODE_APP="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort | tail -1)"
+          if [ -z "${XCODE_APP}" ]; then
+            echo "没有找到 Xcode 26，请检查 runner 镜像"
+            exit 1
+          fi
+          sudo xcode-select -s "${XCODE_APP}"
+          xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen

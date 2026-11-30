@@ -7,15 +7,18 @@ public struct TiebaClient: Sendable {
     public var identity: TiebaClientIdentity
     public var transport: TiebaTransport
     public var stoken: String?
+    public var credentials: TiebaCredentials?
 
     public init(
         identity: TiebaClientIdentity = TiebaClientIdentity(),
         transport: TiebaTransport = TiebaTransport(),
-        stoken: String? = nil
+        stoken: String? = nil,
+        credentials: TiebaCredentials? = nil
     ) {
         self.identity = identity
         self.transport = transport
         self.stoken = stoken
+        self.credentials = credentials
     }
 
     public func forumThreads(forum: String, page: Int) async throws -> [ForumThread] {
@@ -34,7 +37,8 @@ public struct TiebaClient: Sendable {
             query: query,
             signed: true,
             // 这个 UA 是在线上验证过的组合（tiebakit.py 的 form 通道）。
-            userAgent: "bdtb for Android 7.2.0.0"
+            userAgent: "bdtb for Android 7.2.0.0",
+            cookie: credentials?.cookieHeader
         )
         return try Self.parseThreadList(data)
     }
@@ -44,16 +48,58 @@ public struct TiebaClient: Sendable {
             threadID: threadID,
             page: page,
             sort: 1,
-            identity: identity
+            identity: identity,
+            credentials: credentials
         )
         let data = try await transport.postProtobuf(
             host: "https://tieba.baidu.com",
             path: "/c/f/pb/page",
             query: ["cmd": "302001", "format": "protobuf"],
             payload: payload,
-            stoken: stoken
+            stoken: stoken ?? credentials?.stoken,
+            cookie: credentials?.cookieHeader
         )
         return try PbPageCodec.decodePage(data)
+    }
+
+    /// 当前登录用户。走 web 端 newmoindex，返回 uid / 昵称 / 头像 / tbs。
+    public func currentUser() async throws -> TiebaUser {
+        guard let credentials, credentials.isUsable else {
+            throw TiebaError.server(code: 4, message: "尚未登录")
+        }
+        let data = try await transport.getJSON(
+            host: "https://tieba.baidu.com",
+            path: "/mo/q/newmoindex",
+            query: ["need_user": "1"],
+            signed: false,
+            userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            cookie: credentials.cookieHeader
+        )
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw TiebaError.badResponse
+        }
+        if let message = root["error"] as? String, !message.isEmpty {
+            throw TiebaError.server(code: 4, message: message)
+        }
+        guard let payload = root["data"] as? [String: Any] else {
+            throw TiebaError.badResponse
+        }
+
+        let loginText = Self.stringValue(payload["is_login"])
+        let isLogin = (payload["is_login"] as? Bool)
+            ?? (!loginText.isEmpty && loginText != "0" && loginText.lowercased() != "false")
+        guard isLogin else {
+            throw TiebaError.server(code: 4, message: "登录已失效，请重新登录")
+        }
+
+        let uid = Self.stringValue(payload["uid"]).isEmpty
+            ? Self.stringValue(payload["id"])
+            : Self.stringValue(payload["uid"])
+        let name = Self.stringValue(payload["name_show"]).isEmpty
+            ? Self.stringValue(payload["name"])
+            : Self.stringValue(payload["name_show"])
+        let portrait = Self.stringValue(payload["portrait"])
+        return TiebaUser(id: uid, name: name, portrait: portrait.isEmpty ? nil : portrait)
     }
 
     // MARK: - JSON 映射（字段名以线上返回为准）

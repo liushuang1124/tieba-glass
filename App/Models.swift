@@ -22,8 +22,8 @@ final class ForumFeedModel {
     private var hasMore = true
     private let client: TiebaClient
 
-    init(client: TiebaClient = TiebaClient()) {
-        self.client = client
+    init(client: TiebaClient? = nil) {
+        self.client = client ?? AccountStore.shared.client
     }
 
     func loadIfNeeded(forum: String) async {
@@ -83,8 +83,8 @@ final class ThreadDetailModel {
     private var isLoaded = false
     private let client: TiebaClient
 
-    init(client: TiebaClient = TiebaClient()) {
-        self.client = client
+    init(client: TiebaClient? = nil) {
+        self.client = client ?? AccountStore.shared.client
     }
 
     func loadIfNeeded(route: ThreadRoute) async {

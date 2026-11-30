@@ -61,6 +61,18 @@ public struct TiebaPost: Identifiable, Hashable, Sendable {
     public let subPostCount: Int
 }
 
+public struct TiebaUser: Identifiable, Hashable, Sendable {
+    public let id: String
+    public let name: String
+    public let portrait: String?
+
+    init(id: String, name: String, portrait: String?) {
+        self.id = id
+        self.name = name
+        self.portrait = portrait
+    }
+}
+
 public struct TiebaThreadPage: Sendable {
     public let forumName: String
     public let title: String

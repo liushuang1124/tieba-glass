@@ -40,10 +40,11 @@ enum PbPageCodec {
         threadID: Int64,
         page: Int,
         sort: Int,
-        identity: TiebaClientIdentity
+        identity: TiebaClientIdentity,
+        credentials: TiebaCredentials? = nil
     ) -> Data {
         var common = ProtoWriter()
-        encodeCommon(identity, into: &common)
+        encodeCommon(identity, credentials: credentials, into: &common)
 
         var payload = ProtoWriter()
         payload.field(2, varint: 0)                       // mark
@@ -68,7 +69,11 @@ enum PbPageCodec {
         return root.data
     }
 
-    private static func encodeCommon(_ identity: TiebaClientIdentity, into writer: inout ProtoWriter) {
+    private static func encodeCommon(
+        _ identity: TiebaClientIdentity,
+        credentials: TiebaCredentials?,
+        into writer: inout ProtoWriter
+    ) {
         writer.field(1, varint: 2)                          // _client_type
         writer.field(2, string: "12.52.1.0")                // _client_version
         writer.field(3, string: identity.clientID)          // _client_id
@@ -88,6 +93,13 @@ enum PbPageCodec {
         writer.field(41, varint: 0)                         // is_teenager
         writer.field(62, string: "tieba/12.52.1.0")         // user_agent
         writer.field(63, varint: 1)                         // personalized_rec_switch
+
+        // 登录态：BDUSS / tbs / stoken（字段号见 CommonRequest.proto）
+        if let credentials, credentials.isUsable {
+            writer.field(10, string: credentials.bduss)
+            writer.field(11, string: credentials.tbs)
+            writer.field(30, string: credentials.stoken)
+        }
     }
 
     // MARK: - 响应

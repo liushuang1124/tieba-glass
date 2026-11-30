@@ -1,19 +1,32 @@
 import SwiftUI
+import TiebaKit
 
 struct MeView: View {
+    @State private var account = AccountStore.shared
+    @State private var showLogin = false
+
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    profileCard
+                    accountCard
+
+                    if let errorText = account.errorText {
+                        Text(errorText)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
                     section(title: "阅读", rows: [
                         ("图片比例", "对齐原版"),
                         ("卡片", "液态玻璃"),
                         ("转场", "缩放 (zoom)")
                     ])
+
                     section(title: "关于", rows: [
-                        ("版本", "0.1.0"),
-                        ("模式", "只读 / 匿名"),
+                        ("版本", "0.2.0"),
+                        ("模式", account.isLoggedIn ? "登录 / 只读" : "匿名 / 只读"),
                         ("数据", "贴吧公开接口")
                     ])
                 }
@@ -21,26 +34,74 @@ struct MeView: View {
             }
             .background(TiebaBackdrop())
             .navigationTitle("我的")
+            .sheet(isPresented: $showLogin) {
+                LoginSheet { credentials in
+                    Task { await account.signIn(credentials) }
+                }
+            }
         }
     }
 
-    private var profileCard: some View {
-        HStack(spacing: 14) {
-            Circle()
-                .fill(.quaternary)
-                .frame(width: 54, height: 54)
-                .overlay {
-                    Image(systemName: "person.fill")
-                        .foregroundStyle(.secondary)
+    private var accountCard: some View {
+        VStack(spacing: 12) {
+            if account.isLoggedIn {
+                HStack(spacing: 14) {
+                    AvatarView(portrait: account.profile?.portrait, size: 54)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(account.profile?.name ?? "已登录")
+                            .font(.headline)
+                        Text("UID \(account.credentials?.uid ?? "")")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
                 }
-            VStack(alignment: .leading, spacing: 4) {
-                Text("未登录")
-                    .font(.headline)
-                Text("当前为只读浏览模式")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+
+                HStack(spacing: 10) {
+                    Button {
+                        Task { await account.refresh() }
+                    } label: {
+                        Text(account.isRefreshing ? "刷新中…" : "刷新资料")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+
+                    Button(role: .destructive) {
+                        account.signOut()
+                    } label: {
+                        Text("退出登录")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .font(.subheadline)
+            } else {
+                HStack(spacing: 14) {
+                    Circle()
+                        .fill(.quaternary)
+                        .frame(width: 54, height: 54)
+                        .overlay {
+                            Image(systemName: "person.fill")
+                                .foregroundStyle(.secondary)
+                        }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("未登录")
+                            .font(.headline)
+                        Text("登录后可读取关注/收藏，发帖回复下一版开放")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                }
+
+                Button {
+                    showLogin = true
+                } label: {
+                    Text("登录贴吧账号")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
             }
-            Spacer(minLength: 0)
         }
         .glassCard()
     }

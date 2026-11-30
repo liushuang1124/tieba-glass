@@ -17,7 +17,8 @@ public struct TiebaTransport: Sendable {
         path: String,
         query: [String: String],
         signed: Bool,
-        userAgent: String? = nil
+        userAgent: String? = nil,
+        cookie: String? = nil
     ) async throws -> Data {
         var items = query
         if signed {
@@ -32,6 +33,9 @@ public struct TiebaTransport: Sendable {
         var request = URLRequest(url: url)
         request.httpMethod = "GET"
         request.setValue(userAgent ?? self.userAgent, forHTTPHeaderField: "User-Agent")
+        if let cookie, !cookie.isEmpty {
+            request.setValue(cookie, forHTTPHeaderField: "Cookie")
+        }
         return try await send(request)
     }
 
@@ -40,7 +44,8 @@ public struct TiebaTransport: Sendable {
         path: String,
         query: [String: String],
         payload: Data,
-        stoken: String?
+        stoken: String?,
+        cookie: String? = nil
     ) async throws -> Data {
         guard var components = URLComponents(string: host + path) else {
             throw TiebaError.badResponse
@@ -52,6 +57,9 @@ public struct TiebaTransport: Sendable {
         request.httpMethod = "POST"
         request.setValue("multipart/form-data; boundary=\(TiebaMultipart.boundary)", forHTTPHeaderField: "Content-Type")
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        if let cookie, !cookie.isEmpty {
+            request.setValue(cookie, forHTTPHeaderField: "Cookie")
+        }
         request.httpBody = TiebaMultipart.body(payload: payload, stoken: stoken)
         return try await send(request)
     }

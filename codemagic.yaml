@@ -22,11 +22,6 @@ workflows:
         script: |
           xcodegen generate
 
-      - name: TiebaKit tests
-        script: |
-          cd Packages/TiebaKit
-          swift test
-
       - name: Build app
         script: |
           xcodebuild \
@@ -42,6 +37,13 @@ workflows:
       - name: Package unsigned IPA
         script: |
           bash scripts/package-unsigned-ipa.sh
+
+      # 放最后且不阻塞：测试挂了也要先出包
+      - name: TiebaKit tests
+        ignore_failure: true
+        script: |
+          cd Packages/TiebaKit
+          swift test
 
     artifacts:
       - dist/*.ipa

@@ -6,10 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   build:
     # macos-26 镜像的 runner 排队太久，macos-15 镜像自带 Xcode 26.3（iOS 26.2 SDK），

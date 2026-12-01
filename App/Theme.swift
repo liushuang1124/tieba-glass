@@ -18,11 +18,11 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 系统自带的渐进模糊：内容滚到顶栏下方时由清晰逐渐虚化。
+    /// 关掉系统整条顶栏的滚动边缘效果，模糊交给 TopBlurBand。
     func tiebaTopBlur() -> some View {
         self
             .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectHidden(true, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。
@@ -36,6 +36,45 @@ extension View {
         padding(.horizontal, 13)
             .padding(.vertical, 8)
             .glassEffect(.regular, in: Capsule())
+    }
+}
+
+/// 只覆盖状态栏高度的纯模糊条，不加 material 底色；
+/// 底部 20pt 渐变到页面背景，避免硬边看起来像遮罩。
+struct TopBlurBand: View {
+    var height: CGFloat = 68
+    var fadeHeight: CGFloat = 20
+
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            BlurEffectView(style: .regular)
+            LinearGradient(
+                colors: [
+                    Color(uiColor: .systemGroupedBackground).opacity(0),
+                    Color(uiColor: .systemGroupedBackground)
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: fadeHeight)
+        }
+        .frame(height: height)
+        .clipped()
+        .allowsHitTesting(false)
+    }
+}
+
+private struct BlurEffectView: UIViewRepresentable {
+    let style: UIBlurEffect.Style
+
+    func makeUIView(context: Context) -> UIVisualEffectView {
+        let view = UIVisualEffectView(effect: UIBlurEffect(style: style))
+        view.isUserInteractionEnabled = false
+        return view
+    }
+
+    func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
+        uiView.effect = UIBlurEffect(style: style)
     }
 }
 

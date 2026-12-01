@@ -18,7 +18,8 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 导航栏只隐藏系统底色；顶部压暗由 StatusBarScrim 负责。
+    /// 顶栏完全透明：不加底色、不加模糊、不加遮罩，
+    /// 内容和状态栏/导航栏直接重叠，Reddit 的做法。
     func tiebaTopBlur() -> some View {
         self.toolbarBackground(.hidden, for: .navigationBar)
     }
@@ -34,29 +35,6 @@ extension View {
         padding(.horizontal, 13)
             .padding(.vertical, 8)
             .glassEffect(.regular, in: Capsule())
-    }
-}
-
-/// Reddit 那种状态栏压暗：只在最顶部一小条做渐变，不是整条毛玻璃。
-struct StatusBarScrim: View {
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        LinearGradient(
-            colors: [
-                scrimColor.opacity(0.38),
-                scrimColor.opacity(0.16),
-                .clear
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: 66)
-        .allowsHitTesting(false)
-    }
-
-    private var scrimColor: Color {
-        scheme == .dark ? .black : .white
     }
 }
 

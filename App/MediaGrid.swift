@@ -8,7 +8,7 @@ struct MediaThumb: View {
 
     var body: some View {
         CachedAsyncImage(
-            url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+            url: image.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality),
             targetSize: CGSize(width: size, height: size)
         ) { phase in
             if let loaded = phase.image {
@@ -99,7 +99,7 @@ struct FullWidthImage: View {
             onTap(image)
         } label: {
             CachedAsyncImage(
-                url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+                url: image.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality),
                 targetSize: CGSize(width: 420, height: 420)
             ) { phase in
                 if let loaded = phase.image {
@@ -125,7 +125,7 @@ private struct RemoteThumb: View {
 
     var body: some View {
         CachedAsyncImage(
-            url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+            url: image.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality),
             targetSize: CGSize(width: 220, height: 220)
         ) { phase in
             if let loaded = phase.image {

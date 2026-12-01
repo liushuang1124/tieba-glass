@@ -10,8 +10,8 @@ actor ImagePipeline {
 
     private let memory: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()
-        cache.countLimit = 400
-        cache.totalCostLimit = 96 * 1024 * 1024
+        cache.countLimit = 250
+        cache.totalCostLimit = 64 * 1024 * 1024
         return cache
     }()
 
@@ -29,6 +29,8 @@ actor ImagePipeline {
         )
         configuration.requestCachePolicy = .returnCacheDataElseLoad
         configuration.timeoutIntervalForRequest = 20
+        // 限制单域名并发，避免列表快速滚动时一次性拉起太多连接
+        configuration.httpMaximumConnectionsPerHost = 4
         session = URLSession(configuration: configuration)
     }
 
@@ -66,8 +68,10 @@ actor ImagePipeline {
     }
 
     /// 列表加载完后预热首屏图片，滚动时命中率更高。
+    /// 低电量模式下直接跳过，省流量也省电。
     func prefetch(_ urls: [URL], targetSize: CGSize?) {
-        for url in urls.prefix(18) {
+        guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+        for url in urls.prefix(10) {
             Task { _ = await self.image(for: url, targetSize: targetSize) }
         }
     }

@@ -41,12 +41,12 @@ final class HomeFeedModel {
 
             // 首屏图片预热，滚动时直接命中缓存
             let urls = list.flatMap { $0.previewImages }
-                .compactMap { $0.displayURL(highQuality: SettingsStore.shared.autoHighQuality) }
+                .compactMap { $0.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality) }
             if !urls.isEmpty {
                 Task {
                     await ImagePipeline.shared.prefetch(
-                        Array(urls.prefix(12)),
-                        targetSize: CGSize(width: 220, height: 220)
+                        Array(urls.prefix(8)),
+                        targetSize: CGSize(width: 200, height: 200)
                     )
                 }
             }

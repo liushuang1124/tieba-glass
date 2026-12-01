@@ -164,24 +164,16 @@ struct PostCard: View {
             ForEach(groupedBlocks) { group in
                 switch group {
                 case let .text(text, _):
-                    Text(text)
-                        .font(isMain ? Font.body : Font.callout)
-                        .lineSpacing(isMain ? 3 : 0)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    EmoticonText(
+                        text: text,
+                        font: isMain ? Font.body : Font.callout,
+                        lineSpacing: isMain ? 3 : 0
+                    )
                 case let .images(images, _):
-                    if isMain {
-                        VStack(spacing: 8) {
-                            ForEach(images) { image in
-                                FullWidthImage(image: image, onTap: onImageTap)
-                            }
+                    VStack(spacing: 8) {
+                        ForEach(images) { image in
+                            FullWidthImage(image: image, onTap: onImageTap)
                         }
-                    } else {
-                        TiebaMediaGrid(
-                            images: images,
-                            onTap: onImageTap,
-                            maxImageWidth: 268
-                        )
                     }
                 }
             }

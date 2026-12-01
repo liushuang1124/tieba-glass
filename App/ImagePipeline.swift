@@ -97,7 +97,7 @@ actor ImagePipeline {
             ) else {
                 return nil
             }
-            return UIImage(cgImage: cgImage)
+            return UIImage(cgImage: cgImage, scale: scale, orientation: .up)
         }
 
         let maxPixel = max(targetSize.width, targetSize.height) * scale
@@ -110,7 +110,7 @@ actor ImagePipeline {
         guard let cgImage = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             return nil
         }
-        return UIImage(cgImage: cgImage)
+        return UIImage(cgImage: cgImage, scale: scale, orientation: .up)
     }
 }
 

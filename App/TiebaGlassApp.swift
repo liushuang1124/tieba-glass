@@ -5,6 +5,10 @@ struct TiebaGlassApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView()
+                .overlay(alignment: .top) {
+                    TopFade()
+                        .ignoresSafeArea(edges: .top)
+                }
         }
     }
 }

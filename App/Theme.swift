@@ -41,6 +41,31 @@ extension View {
     }
 }
 
+/// 顶部一点点渐变：用页面同色从实到透明，
+/// 内容滚到顶部时淡入背景，不是黑色/白色遮罩。
+struct TopFade: View {
+    var height: CGFloat = 100
+
+    var body: some View {
+        LinearGradient(
+            stops: [
+                .init(color: base.opacity(1.0), location: 0),
+                .init(color: base.opacity(0.92), location: 0.35),
+                .init(color: base.opacity(0.55), location: 0.7),
+                .init(color: base.opacity(0.0), location: 1)
+            ],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .frame(height: height)
+        .allowsHitTesting(false)
+    }
+
+    private var base: Color {
+        Color(uiColor: .systemGroupedBackground)
+    }
+}
+
 struct AvatarView: View {
     let portrait: String?
     var size: CGFloat = 34

@@ -71,8 +71,21 @@ struct PostCard: View {
             HStack(spacing: 10) {
                 AvatarView(portrait: post.portrait, size: 34)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(post.authorName)
-                        .font(.footnote.weight(.semibold))
+                    HStack(spacing: 5) {
+                        Text(post.authorName)
+                            .font(.footnote.weight(.semibold))
+                        if post.floor == 1 {
+                            Text("楼主")
+                                .font(.system(size: 9, weight: .bold))
+                                .padding(.horizontal, 4)
+                                .padding(.vertical, 1)
+                                .foregroundStyle(TiebaTheme.accent)
+                                .background(
+                                    TiebaTheme.accent.opacity(0.15),
+                                    in: RoundedRectangle(cornerRadius: 4, style: .continuous)
+                                )
+                        }
+                    }
                     if let date = post.createdAt {
                         Text(date, format: .dateTime.month().day().hour().minute())
                             .font(.caption2)

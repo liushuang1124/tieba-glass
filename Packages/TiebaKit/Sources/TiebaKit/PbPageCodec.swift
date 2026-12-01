@@ -189,6 +189,9 @@ enum PbPageCodec {
             }
         }
 
+        // 接口返回是倒序（15、14……1），楼主在最后；按楼层升序排，1 楼在最上面
+        posts.sort { $0.floor < $1.floor }
+
         let currentPage = pageInfo.int(3)
         let totalPage = pageInfo.int(5)
         let hasMore = pageInfo.int(6) == 1 || (totalPage > 0 && currentPage < totalPage)

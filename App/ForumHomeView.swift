@@ -152,7 +152,10 @@ struct FeedThreadCard: View {
                     .lineLimit(3)
             }
 
-            if !thread.previewImages.isEmpty {
+            if thread.previewImages.count == 1, let image = thread.previewImages.first {
+                FullWidthImage(image: image, onTap: { _ in })
+                    .allowsHitTesting(false)
+            } else if !thread.previewImages.isEmpty {
                 TiebaMediaGrid(images: thread.previewImages, onTap: { _ in })
                     .allowsHitTesting(false)
             }

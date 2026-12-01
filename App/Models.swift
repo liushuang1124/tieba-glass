@@ -69,14 +69,24 @@ final class HomeFeedModel {
         return error.localizedDescription
     }
 
-    /// 预取尺寸必须和列表实际解码尺寸一致（220pt），否则缓存 key 对不上。
+    /// 预取尺寸必须和列表实际解码尺寸一致：
+    /// 单图卡整宽（420）、多图九宫格（220），否则缓存 key 对不上。
     private func prefetchImages(in threads: [ForumThread]) {
-        let urls = threads.flatMap { $0.previewImages }
-            .compactMap { $0.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality) }
-        guard !urls.isEmpty else { return }
+        let highQuality = SettingsStore.shared.effectiveHighQuality
+        let single = threads.filter { $0.previewImages.count == 1 }
+            .flatMap { $0.previewImages }
+            .compactMap { $0.displayURL(highQuality: highQuality) }
+        let multi = threads.filter { $0.previewImages.count > 1 }
+            .flatMap { $0.previewImages }
+            .compactMap { $0.displayURL(highQuality: highQuality) }
+        guard !single.isEmpty || !multi.isEmpty else { return }
         Task {
             await ImagePipeline.shared.prefetch(
-                Array(urls.prefix(36)),
+                single,
+                targetSize: CGSize(width: 420, height: 420)
+            )
+            await ImagePipeline.shared.prefetch(
+                multi,
                 targetSize: CGSize(width: 220, height: 220)
             )
         }

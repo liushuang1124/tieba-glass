@@ -27,7 +27,7 @@ struct MeView: View {
                     ])
 
                     section(title: "关于", rows: [
-                        ("版本", "0.4.8"),
+                        ("版本", "0.4.9"),
                         ("模式", account.isLoggedIn ? "登录 / 只读" : "匿名 / 只读"),
                         ("数据", "贴吧公开接口")
                     ])

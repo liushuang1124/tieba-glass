@@ -55,6 +55,7 @@ final class HomeFeedModel {
             } else {
                 threads.append(contentsOf: list)
                 page += 1
+                prefetchImages(in: list)
             }
         } catch {
             hasMore = false
@@ -132,7 +133,6 @@ final class ForumFeedModel {
             } else {
                 threads.append(contentsOf: list)
                 page = next
-                prefetchImages(in: list)
             }
         } catch {
             hasMore = false

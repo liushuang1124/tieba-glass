@@ -9,10 +9,10 @@ enum TiebaTheme {
     static let gridSpacing: CGFloat = 5
 }
 
-/// 白色页面底，灰色卡片浮在上面（Reddit 的层次）。
+/// 系统分组背景：浅色模式浅灰、深色模式纯黑，白色卡片才会浮出来。
 struct TiebaBackdrop: View {
     var body: some View {
-        Color(uiColor: .systemBackground)
+        Color(uiColor: .systemGroupedBackground)
             .ignoresSafeArea()
     }
 }
@@ -42,8 +42,8 @@ extension View {
 /// 只覆盖状态栏高度的纯模糊条，不加 material 底色；
 /// 底部 20pt 渐变到页面背景，避免硬边看起来像遮罩。
 struct TopBlurBand: View {
-    var height: CGFloat = 68
-    var fadeHeight: CGFloat = 20
+    var height: CGFloat = 110
+    var fadeHeight: CGFloat = 30
 
     var body: some View {
         ZStack(alignment: .bottom) {

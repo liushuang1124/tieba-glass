@@ -125,12 +125,12 @@ struct ForumHomeView: View {
                         }
                     } label: {
                         Image(systemName: "ellipsis")
-                            .font(.system(size: 15, weight: .semibold))
+                            .font(.system(size: 13, weight: .bold))
                             .foregroundStyle(.secondary)
-                            .frame(width: 30, height: 30)
+                            .frame(width: 28, height: 28)
+                            .background(.ultraThinMaterial, in: Circle())
                     }
-                    .padding(.top, 4)
-                    .padding(.trailing, 4)
+                    .padding(10)
                 }
             }
             .onAppear {
@@ -195,19 +195,10 @@ struct FeedThreadCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 7) {
-                AvatarView(portrait: thread.portrait, size: 20)
-                Text(thread.authorName)
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                if let forum = thread.forumName, !forum.isEmpty {
-                    Text("· \(forum)")
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 4)
+            if let forum = thread.forumName, !forum.isEmpty {
+                Text("#\(forum)")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(TiebaTheme.accent)
             }
 
             Text(thread.title)
@@ -231,21 +222,23 @@ struct FeedThreadCard: View {
                     .allowsHitTesting(false)
             }
 
-            HStack(spacing: 14) {
+            HStack(spacing: 8) {
+                AvatarView(portrait: thread.portrait, size: 20)
+                Text(thread.authorName)
+                    .lineLimit(1)
+                Spacer(minLength: 6)
                 Label("\(thread.replyCount)", systemImage: "bubble.right")
                 Label("\(thread.viewCount)", systemImage: "eye")
-                Spacer(minLength: 0)
-                Image(systemName: "square.and.arrow.up")
             }
-            .font(.caption)
+            .font(.caption2)
             .foregroundStyle(.secondary)
         }
-        .padding(12)
+        .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .background(
-            Color(uiColor: .systemGray6),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            Color(uiColor: .systemBackground),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
         )
     }
 }

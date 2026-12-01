@@ -141,8 +141,8 @@ struct ThreadRow: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
         .background(
-            Color(uiColor: .systemGray6),
-            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+            Color(uiColor: .systemBackground),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
         )
     }
 

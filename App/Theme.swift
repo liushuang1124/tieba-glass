@@ -9,10 +9,10 @@ enum TiebaTheme {
     static let gridSpacing: CGFloat = 5
 }
 
-/// 系统分组背景：浅色模式浅灰、深色模式纯黑，白色卡片才会浮出来。
+/// 白色页面底，灰色卡片浮在上面（Reddit 的层次）。
 struct TiebaBackdrop: View {
     var body: some View {
-        Color(uiColor: .systemGroupedBackground)
+        Color(uiColor: .systemBackground)
             .ignoresSafeArea()
     }
 }

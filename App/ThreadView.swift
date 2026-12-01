@@ -323,7 +323,7 @@ private struct PostCardChrome: ViewModifier {
             content
         } else {
             content.background(
-                Color(uiColor: .systemBackground),
+                Color(uiColor: .systemGray6),
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
         }

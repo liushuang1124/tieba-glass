@@ -83,7 +83,7 @@ final class HomeFeedModel {
         Task {
             await ImagePipeline.shared.prefetch(
                 single,
-                targetSize: CGSize(width: 420, height: 420)
+                targetSize: CGSize(width: 520, height: 320)
             )
             await ImagePipeline.shared.prefetch(
                 multi,

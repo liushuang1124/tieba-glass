@@ -164,6 +164,31 @@ struct ForumHomeView: View {
     }
 }
 
+/// 首页单图封面：固定高度、cover 裁切，避免竖图把整屏撑满。
+struct FeedCoverImage: View {
+    let image: TiebaImage
+    var height: CGFloat = 240
+
+    var body: some View {
+        CachedAsyncImage(
+            url: image.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality),
+            targetSize: CGSize(width: 520, height: 320)
+        ) { phase in
+            if let uiImage = phase.image {
+                uiImage
+                    .resizable()
+                    .scaledToFill()
+            } else {
+                Color(uiColor: .secondarySystemBackground)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipped()
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
 /// 推荐流卡片：比吧页列表更接近原版首页——标题、正文摘要、图片区、底部作者/回复。
 struct FeedThreadCard: View {
     let thread: ForumThread
@@ -190,7 +215,7 @@ struct FeedThreadCard: View {
             }
 
             if thread.previewImages.count == 1, let image = thread.previewImages.first {
-                FullWidthImage(image: image, onTap: { _ in })
+                FeedCoverImage(image: image)
                     .allowsHitTesting(false)
             } else if !thread.previewImages.isEmpty {
                 TiebaMediaGrid(images: thread.previewImages, onTap: { _ in })

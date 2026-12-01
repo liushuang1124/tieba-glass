@@ -2,11 +2,13 @@ import SwiftUI
 
 struct RootTabView: View {
     @State private var selection: RootTab = .home
+    // 放在 Tab 容器里，切走再切回来不会重建、不会重新拉推荐
+    @State private var homeModel = HomeFeedModel()
 
     var body: some View {
         TabView(selection: $selection) {
             Tab("首页", systemImage: "house", value: RootTab.home) {
-                ForumHomeView()
+                ForumHomeView(model: homeModel)
             }
             Tab("进吧", systemImage: "square.grid.2x2", value: RootTab.forums) {
                 ForumHubView()

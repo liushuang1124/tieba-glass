@@ -112,6 +112,7 @@ struct ForumHubView: View {
                                 .foregroundStyle(.secondary)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                         .glassCard()
                     }
                     .buttonStyle(.plain)

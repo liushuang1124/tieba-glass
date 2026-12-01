@@ -130,51 +130,63 @@ enum PbPageCodec {
 
         var posts: [TiebaPost] = []
         for raw in payload.messages(6) {
-            let pid = Int64(raw.uint(1))
-            let authorID = Int64(raw.uint(19))
-            let author = raw.message(23)
-
-            var name = author.string(4).isEmpty ? author.string(3) : author.string(4)
-            var portrait = author.string(5)
-            if name.isEmpty, let cached = users[authorID] {
-                name = cached.name
-                portrait = cached.portrait
+            if let post = parsePost(raw, users: users) {
+                posts.append(post)
             }
+        }
 
-            var blocks: [PostBlock] = []
-            for content in raw.messages(5) {
-                let text = content.string(2)
-                if !text.isEmpty {
-                    blocks.append(.text(text))
+        // 楼主内容有时单独放在 first_floor_post(38)，post_list 从 2 楼开始，
+        // 不合并就会出现「点进去只有回复、没有正文」。
+        if let first = parsePost(payload.message(38), users: users),
+           posts.contains(where: { $0.id == first.id }) == false {
+            posts.insert(first, at: 0)
+        }
+
+        // 再兜底：用 thread.firstPostContent(142) 拼主楼
+        if posts.contains(where: { $0.floor == 1 }) == false {
+            let contents = thread.messages(142)
+            if !contents.isEmpty {
+                let author = thread.message(18)
+                let authorID = Int64(thread.uint(56))
+                var name = author.string(4).isEmpty ? author.string(3) : author.string(4)
+                var portrait = author.string(5)
+                if name.isEmpty, let cached = users[authorID] {
+                    name = cached.name
+                    portrait = cached.portrait
                 }
-                let thumb = content.string(4)
-                let big = content.string(6)
-                let origin = content.string(25)
-                if !thumb.isEmpty || !big.isEmpty || !origin.isEmpty {
-                    let thumbnail = URL(string: thumb.isEmpty ? big : thumb)
-                    let full = URL(string: origin.isEmpty ? (big.isEmpty ? thumb : big) : origin)
-                    let image = TiebaImage(
-                        id: "\(pid)-\(blocks.count)",
-                        thumbnail: thumbnail,
-                        original: full,
-                        width: content.int(18),
-                        height: content.int(19)
-                    )
-                    blocks.append(.image(image))
-                }
+                let threadID = Int64(thread.uint(1))
+                let firstPostID = Int64(thread.uint(40))
+                let pid = firstPostID > 0 ? firstPostID : threadID
+                let created = TimeInterval(thread.uint(45))
+                posts.insert(TiebaPost(
+                    id: pid,
+                    floor: 1,
+                    authorID: authorID,
+                    authorName: name,
+                    portrait: portrait.isEmpty ? nil : portrait,
+                    createdAt: created > 0 ? Date(timeIntervalSince1970: created) : nil,
+                    blocks: blocks(from: contents, pid: pid),
+                    subPostCount: 0
+                ), at: 0)
             }
+        }
 
-            let seconds = TimeInterval(raw.uint(4))
-            posts.append(TiebaPost(
-                id: pid,
-                floor: raw.int(3),
-                authorID: authorID,
-                authorName: name,
-                portrait: portrait.isEmpty ? nil : portrait,
-                createdAt: seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil,
-                blocks: blocks,
-                subPostCount: raw.int(13)
-            ))
+        // 还有一种情况：1 楼在 post_list 里但 content 为空，正文在 thread.firstPostContent
+        if let index = posts.firstIndex(where: { $0.floor == 1 }), posts[index].blocks.isEmpty {
+            let contents = thread.messages(142)
+            if !contents.isEmpty {
+                let existing = posts[index]
+                posts[index] = TiebaPost(
+                    id: existing.id,
+                    floor: 1,
+                    authorID: existing.authorID,
+                    authorName: existing.authorName,
+                    portrait: existing.portrait,
+                    createdAt: existing.createdAt,
+                    blocks: blocks(from: contents, pid: existing.id),
+                    subPostCount: existing.subPostCount
+                )
+            }
         }
 
         let currentPage = pageInfo.int(3)
@@ -189,5 +201,59 @@ enum PbPageCodec {
             totalPage: totalPage,
             hasMore: hasMore
         )
+    }
+
+    private static func parsePost(
+        _ raw: [ProtoField],
+        users: [Int64: (name: String, portrait: String)]
+    ) -> TiebaPost? {
+        let pid = Int64(raw.uint(1))
+        guard pid > 0 else { return nil }
+
+        let authorID = Int64(raw.uint(19))
+        let author = raw.message(23)
+        var name = author.string(4).isEmpty ? author.string(3) : author.string(4)
+        var portrait = author.string(5)
+        if name.isEmpty, let cached = users[authorID] {
+            name = cached.name
+            portrait = cached.portrait
+        }
+
+        let seconds = TimeInterval(raw.uint(4))
+        return TiebaPost(
+            id: pid,
+            floor: raw.int(3),
+            authorID: authorID,
+            authorName: name,
+            portrait: portrait.isEmpty ? nil : portrait,
+            createdAt: seconds > 0 ? Date(timeIntervalSince1970: seconds) : nil,
+            blocks: blocks(from: raw.messages(5), pid: pid),
+            subPostCount: raw.int(13)
+        )
+    }
+
+    private static func blocks(from contents: [[ProtoField]], pid: Int64) -> [PostBlock] {
+        var blocks: [PostBlock] = []
+        for content in contents {
+            let text = content.string(2)
+            if !text.isEmpty {
+                blocks.append(.text(text))
+            }
+            let thumb = content.string(4)
+            let big = content.string(6)
+            let origin = content.string(25)
+            if !thumb.isEmpty || !big.isEmpty || !origin.isEmpty {
+                let thumbnail = URL(string: thumb.isEmpty ? big : thumb)
+                let full = URL(string: origin.isEmpty ? (big.isEmpty ? thumb : big) : origin)
+                blocks.append(.image(TiebaImage(
+                    id: "\(pid)-\(blocks.count)",
+                    thumbnail: thumbnail,
+                    original: full,
+                    width: content.int(18),
+                    height: content.int(19)
+                )))
+            }
+        }
+        return blocks
     }
 }

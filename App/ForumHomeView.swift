@@ -2,9 +2,10 @@ import SwiftUI
 import TiebaKit
 
 struct ForumHomeView: View {
+    let model: HomeFeedModel
+
     @State private var path = NavigationPath()
     @State private var query = ""
-    @State private var model = HomeFeedModel()
     @State private var account = AccountStore.shared
     @Namespace private var zoom
 
@@ -33,9 +34,12 @@ struct ForumHomeView: View {
                 ThreadView(route: route)
                     .navigationTransition(.zoom(sourceID: "feed-\(route.threadID)", in: zoom))
             }
-            // 登录状态变化时重新拉推荐，匿名和登录的推荐不一样
-            .task(id: account.isLoggedIn) {
-                await model.reload()
+            // 只在首次出现时加载；切 Tab 回来不再自动刷新
+            .task {
+                await model.loadIfNeeded()
+            }
+            .onChange(of: account.isLoggedIn) { _, _ in
+                Task { await model.reload() }
             }
             .refreshable { await model.reload() }
         }
@@ -160,6 +164,7 @@ struct FeedThreadCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
         .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 }

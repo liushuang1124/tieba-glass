@@ -8,6 +8,8 @@ struct ForumHomeView: View {
     @State private var path = NavigationPath()
     @State private var query = ""
     @State private var account = AccountStore.shared
+    @State private var blocked = BlockedForumsStore.shared
+    @State private var showBlockedSheet = false
     @Namespace private var zoom
 
     private let suggestions = ["iphone", "ios", "数码", "原神", "汽车", "摄影"]
@@ -28,6 +30,19 @@ struct ForumHomeView: View {
             .background(TiebaBackdrop())
             .tiebaTopBlur()
             .navigationTitle("首页")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showBlockedSheet = true
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("屏蔽管理")
+                }
+            }
+            .sheet(isPresented: $showBlockedSheet) {
+                BlockedForumsSheet(store: blocked)
+            }
             .navigationDestination(for: ForumRoute.self) { route in
                 ForumView(forumName: route.name)
                     .navigationTransition(.zoom(sourceID: route.name, in: zoom))
@@ -95,10 +110,29 @@ struct ForumHomeView: View {
         }
 
         ForEach(visibleThreads) { thread in
-            NavigationLink(value: ThreadRoute(threadID: thread.id, forum: thread.forumName ?? "")) {
-                FeedThreadCard(thread: thread)
+            ZStack(alignment: .topTrailing) {
+                NavigationLink(value: ThreadRoute(threadID: thread.id, forum: thread.forumName ?? "")) {
+                    FeedThreadCard(thread: thread)
+                }
+                .buttonStyle(.plain)
+
+                if let forum = thread.forumName, !forum.isEmpty {
+                    Menu {
+                        Button(role: .destructive) {
+                            blocked.block(forum)
+                        } label: {
+                            Label("屏蔽 #\(forum)", systemImage: "eye.slash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 13, weight: .bold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 28)
+                            .background(.ultraThinMaterial, in: Circle())
+                    }
+                    .padding(10)
+                }
             }
-            .buttonStyle(.plain)
             .onAppear {
                 guard thread.id == visibleThreads.last?.id else { return }
                 Task { await model.loadMore() }
@@ -114,9 +148,12 @@ struct ForumHomeView: View {
     }
 
     private var visibleThreads: [ForumThread] {
-        SettingsStore.shared.hideVideoThreads
-            ? model.threads.filter { !$0.hasVideo }
-            : model.threads
+        let hideVideo = SettingsStore.shared.hideVideoThreads
+        return model.threads.filter { thread in
+            if hideVideo, thread.hasVideo { return false }
+            if let forum = thread.forumName, blocked.isBlocked(forum) { return false }
+            return true
+        }
     }
 
     private func openQuery() {

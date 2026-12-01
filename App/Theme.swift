@@ -18,13 +18,11 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 顶栏完全透明：不加底色、不加模糊、不加遮罩。
-    /// iOS 26 默认还会给滚动视图套一层 scroll edge effect，
-    /// 必须显式 hidden，否则看起来永远像盖了一层。
+    /// 系统自带的渐进模糊：内容滚到顶栏下方时由清晰逐渐虚化。
     func tiebaTopBlur() -> some View {
         self
             .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。
@@ -38,31 +36,6 @@ extension View {
         padding(.horizontal, 13)
             .padding(.vertical, 8)
             .glassEffect(.regular, in: Capsule())
-    }
-}
-
-/// 顶部一点点渐变：用页面同色从实到透明，
-/// 内容滚到顶部时淡入背景，不是黑色/白色遮罩。
-struct TopFade: View {
-    var height: CGFloat = 100
-
-    var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: base.opacity(1.0), location: 0),
-                .init(color: base.opacity(0.92), location: 0.35),
-                .init(color: base.opacity(0.55), location: 0.7),
-                .init(color: base.opacity(0.0), location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: height)
-        .allowsHitTesting(false)
-    }
-
-    private var base: Color {
-        Color(uiColor: .systemGroupedBackground)
     }
 }
 

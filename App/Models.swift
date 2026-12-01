@@ -148,6 +148,8 @@ final class ForumFeedModel {
 @Observable
 final class ThreadDetailModel {
     var title: String?
+    var forumName: String?
+    var forumID: Int64?
     var posts: [TiebaPost] = []
     var allImages: [TiebaImage] = []
     var isLoading = false
@@ -172,6 +174,8 @@ final class ThreadDetailModel {
         do {
             let page = try await client.threadPage(threadID: route.threadID, page: 1)
             title = page.title
+            forumName = page.forumName.isEmpty ? nil : page.forumName
+            forumID = page.forumID
             posts = page.posts
             allImages = page.posts.flatMap { post in
                 post.blocks.compactMap { block -> TiebaImage? in

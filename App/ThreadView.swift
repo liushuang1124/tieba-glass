@@ -8,10 +8,16 @@ struct ThreadView: View {
     @State private var model = ThreadDetailModel()
     @State private var selectedImage: TiebaImage?
     @State private var subPostTarget: TiebaPost?
+    @State private var account = AccountStore.shared
+    @State private var isFollowingForum = false
+    @State private var followBusy = false
+    @State private var followError: String?
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
+                forumHeader
+
                 if let main = mainPost {
                     PostCard(
                         post: main,
@@ -82,6 +88,99 @@ struct ThreadView: View {
 
     private var replies: [TiebaPost] {
         model.posts.filter { $0.floor != 1 }
+    }
+
+    private var forumDisplayName: String? {
+        if let name = model.forumName, !name.isEmpty {
+            return name
+        }
+        return route.forum.isEmpty ? nil : route.forum
+    }
+
+    @ViewBuilder
+    private var forumHeader: some View {
+        HStack(spacing: 10) {
+            if let forum = forumDisplayName {
+                NavigationLink(value: ForumRoute(name: forum)) {
+                    HStack(spacing: 4) {
+                        Text(forum)
+                            .font(.subheadline.weight(.semibold))
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                            .foregroundStyle(.secondary)
+                    }
+                    .glassPill()
+                }
+                .buttonStyle(.plain)
+            }
+
+            Spacer(minLength: 0)
+
+            if account.isLoggedIn, forumDisplayName != nil {
+                Button {
+                    Task { await toggleForumFollow() }
+                } label: {
+                    Text(isFollowingForum ? "已关注" : "关注")
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 7)
+                        .glassEffect(.regular, in: Capsule())
+                }
+                .buttonStyle(.plain)
+                .disabled(followBusy)
+            }
+        }
+        .padding(.horizontal, 2)
+        .task(id: model.forumID) {
+            await loadForumMembership()
+        }
+        .onChange(of: account.isLoggedIn) { _, _ in
+            Task { await loadForumMembership() }
+        }
+        .alert("操作失败", isPresented: Binding(
+            get: { followError != nil },
+            set: { if $0 == false { followError = nil } }
+        )) {
+            Button("好", role: .cancel) {}
+        } message: {
+            Text(followError ?? "")
+        }
+    }
+
+    private func loadForumMembership() async {
+        guard account.isLoggedIn, let forumID = model.forumID, forumID > 0 else {
+            isFollowingForum = false
+            return
+        }
+        isFollowingForum = (try? await account.client.isForumFollowed(forumID: forumID)) ?? false
+    }
+
+    private func toggleForumFollow() async {
+        guard account.isLoggedIn, let forumID = model.forumID, forumID > 0 else {
+            followError = "请先登录"
+            return
+        }
+        followBusy = true
+        defer { followBusy = false }
+        do {
+            var tbs = account.credentials?.tbs ?? ""
+            if tbs.isEmpty {
+                tbs = try await account.client.fetchFreshTBS()
+                account.credentials?.tbs = tbs
+            }
+            try await account.client.setForumFollowed(
+                forumID: forumID,
+                followed: !isFollowingForum,
+                tbs: tbs
+            )
+            isFollowingForum.toggle()
+        } catch {
+            if let localized = error as? LocalizedError, let description = localized.errorDescription {
+                followError = description
+            } else {
+                followError = error.localizedDescription
+            }
+        }
     }
 }
 
@@ -165,7 +264,7 @@ struct PostCard: View {
             ForEach(groupedBlocks) { group in
                 switch group {
                 case let .text(text, _):
-                    EmoticonText(
+                    RichTextContent(
                         text: text,
                         font: isMain ? Font.body : Font.callout,
                         lineSpacing: isMain ? 3 : 0

@@ -116,7 +116,9 @@ enum PbPageCodec {
         let payload = root.message(2)
         guard !payload.isEmpty else { throw TiebaError.badResponse }
 
-        let forumName = payload.message(2).string(2)
+        let forumMessage = payload.message(2)
+        let forumName = forumMessage.string(2)
+        let forumID = Int64(forumMessage.uint(1))
         let pageInfo = payload.message(3)
         let thread = payload.message(8)
 
@@ -198,6 +200,7 @@ enum PbPageCodec {
 
         return TiebaThreadPage(
             forumName: forumName,
+            forumID: forumID > 0 ? forumID : nil,
             title: thread.string(3),
             posts: posts,
             currentPage: currentPage,

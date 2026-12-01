@@ -61,8 +61,7 @@ struct SubPostSheet: View {
                             .foregroundStyle(.secondary)
                     }
                 }
-                Text(item.text)
-                    .font(.callout)
+                RichTextContent(text: item.text, font: .callout)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }

@@ -161,6 +161,88 @@ public struct TiebaClient: Sendable {
         }
     }
 
+    /// 刷新 tbs。关注吧、点赞、发帖等写操作都要它。
+    public func fetchFreshTBS() async throws -> String {
+        guard let credentials, credentials.isUsable else {
+            throw TiebaError.server(code: 4, message: "请先登录")
+        }
+        let data = try await transport.getJSON(
+            host: "https://tieba.baidu.com",
+            path: "/mo/q/newmoindex",
+            query: ["need_user": "1"],
+            signed: false,
+            userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+            cookie: credentials.cookieHeader
+        )
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let payload = root["data"] as? [String: Any] else {
+            throw TiebaError.badResponse
+        }
+        let tbs = Self.stringValue(payload["tbs"]).isEmpty
+            ? Self.stringValue(payload["itb_tbs"])
+            : Self.stringValue(payload["tbs"])
+        guard !tbs.isEmpty else {
+            throw TiebaError.server(code: 4, message: "没能拿到 tbs，请重新登录")
+        }
+        return tbs
+    }
+
+    /// 当前账号是否已关注某个吧。
+    public func isForumFollowed(forumID: Int64) async throws -> Bool {
+        guard let credentials, credentials.isUsable, forumID > 0 else { return false }
+        let data = try await transport.postForm(
+            host: "https://tiebac.baidu.com",
+            path: "/c/f/forum/getUserForumLevelInfo",
+            fields: [
+                "BDUSS": credentials.bduss,
+                "_client_version": "22.5.1.0",
+                "forum_id": "\(forumID)",
+                "friend_portrait": credentials.portrait
+            ],
+            headers: ["User-Agent": "tieba/22.5.1.0"],
+            signing: true
+        )
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            return false
+        }
+        guard Self.intValue(root["error_code"]) == 0,
+              let payload = root["data"] as? [String: Any] else {
+            return false
+        }
+        if let info = payload["user_forum_info"] as? [String: Any] {
+            return Self.intValue(info["is_follow"]) == 1
+        }
+        return Self.intValue(payload["is_follow"]) == 1
+    }
+
+    /// 关注 / 取消关注某个吧。
+    public func setForumFollowed(forumID: Int64, followed: Bool, tbs: String) async throws {
+        guard let credentials, credentials.isUsable else {
+            throw TiebaError.server(code: 4, message: "请先登录")
+        }
+        guard forumID > 0, !tbs.isEmpty else {
+            throw TiebaError.server(code: 4, message: "缺少吧 ID 或 tbs，请重新登录")
+        }
+        let data = try await transport.postForm(
+            host: "https://tiebac.baidu.com",
+            path: followed ? "/c/c/forum/like" : "/c/c/forum/unfavolike",
+            fields: [
+                "BDUSS": credentials.bduss,
+                "fid": "\(forumID)",
+                "tbs": tbs
+            ],
+            headers: ["User-Agent": "tieba/22.5.1.0"],
+            signing: true
+        )
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw TiebaError.badResponse
+        }
+        let code = Self.intValue(root["error_code"])
+        if code != 0 {
+            throw TiebaError.server(code: code, message: Self.stringValue(root["error_msg"]))
+        }
+    }
+
     /// 当前登录用户。走 web 端 newmoindex，返回 uid / 昵称 / 头像 / tbs。
     public func currentUser() async throws -> TiebaUser {
         guard let credentials, credentials.isUsable else {
@@ -198,7 +280,15 @@ public struct TiebaClient: Sendable {
             ? Self.stringValue(payload["name"])
             : Self.stringValue(payload["name_show"])
         let portrait = Self.stringValue(payload["portrait"])
-        return TiebaUser(id: uid, name: name, portrait: portrait.isEmpty ? nil : portrait)
+        let tbs = Self.stringValue(payload["tbs"]).isEmpty
+            ? Self.stringValue(payload["itb_tbs"])
+            : Self.stringValue(payload["tbs"])
+        return TiebaUser(
+            id: uid,
+            name: name,
+            portrait: portrait.isEmpty ? nil : portrait,
+            tbs: tbs.isEmpty ? nil : tbs
+        )
     }
 
     // MARK: - JSON 映射（字段名以线上返回为准）

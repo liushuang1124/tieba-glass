@@ -43,8 +43,13 @@ public struct TiebaTransport: Sendable {
         host: String,
         path: String,
         fields: [String: String],
-        headers: [String: String] = [:]
+        headers: [String: String] = [:],
+        signing: Bool = false
     ) async throws -> Data {
+        var allFields = fields
+        if signing {
+            allFields["sign"] = TiebaSigner.sign(allFields)
+        }
         guard let url = URL(string: host + path) else {
             throw TiebaError.badResponse
         }
@@ -59,7 +64,7 @@ public struct TiebaTransport: Sendable {
         func escape(_ value: String) -> String {
             value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
         }
-        request.httpBody = fields
+        request.httpBody = allFields
             .map { "\(escape($0.key))=\(escape($0.value))" }
             .joined(separator: "&")
             .data(using: .utf8)

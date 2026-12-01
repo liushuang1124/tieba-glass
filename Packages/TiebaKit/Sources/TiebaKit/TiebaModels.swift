@@ -74,11 +74,13 @@ public struct TiebaUser: Identifiable, Hashable, Sendable {
     public let id: String
     public let name: String
     public let portrait: String?
+    public let tbs: String?
 
-    init(id: String, name: String, portrait: String?) {
+    init(id: String, name: String, portrait: String?, tbs: String? = nil) {
         self.id = id
         self.name = name
         self.portrait = portrait
+        self.tbs = tbs
     }
 }
 
@@ -112,6 +114,7 @@ public struct FollowedForum: Identifiable, Hashable, Sendable {
 
 public struct TiebaThreadPage: Sendable {
     public let forumName: String
+    public let forumID: Int64?
     public let title: String
     public let posts: [TiebaPost]
     public let currentPage: Int

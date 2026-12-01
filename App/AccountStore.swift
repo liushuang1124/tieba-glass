@@ -53,6 +53,9 @@ final class AccountStore {
             credentials?.uid = user.id
             credentials?.name = user.name
             credentials?.portrait = user.portrait ?? ""
+            if let tbs = user.tbs, !tbs.isEmpty {
+                credentials?.tbs = tbs
+            }
             persist()
         } catch {
             if let localized = error as? LocalizedError, let description = localized.errorDescription {

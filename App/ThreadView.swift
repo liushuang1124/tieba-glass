@@ -170,11 +170,19 @@ struct PostCard: View {
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 case let .images(images, _):
-                    TiebaMediaGrid(
-                        images: images,
-                        onTap: onImageTap,
-                        maxImageWidth: isMain ? nil : 268
-                    )
+                    if isMain {
+                        VStack(spacing: 8) {
+                            ForEach(images) { image in
+                                FullWidthImage(image: image, onTap: onImageTap)
+                            }
+                        }
+                    } else {
+                        TiebaMediaGrid(
+                            images: images,
+                            onTap: onImageTap,
+                            maxImageWidth: 268
+                        )
+                    }
                 }
             }
         }

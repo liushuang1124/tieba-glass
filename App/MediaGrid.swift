@@ -89,6 +89,40 @@ struct TiebaMediaGrid: View {
     }
 }
 
+/// 主帖专用：单张图片整宽显示，按原始比例完整呈现（scaledToFit，不裁切）。
+struct FullWidthImage: View {
+    let image: TiebaImage
+    let onTap: (TiebaImage) -> Void
+
+    private var ratio: CGFloat {
+        let raw = image.pixelAspectRatio ?? 4.0 / 3.0
+        return CGFloat(min(max(raw, 0.4), 2.5))
+    }
+
+    var body: some View {
+        Button {
+            onTap(image)
+        } label: {
+            Color.clear
+                .aspectRatio(ratio, contentMode: .fit)
+                .overlay {
+                    CachedAsyncImage(
+                        url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+                        targetSize: CGSize(width: 380, height: 380)
+                    ) { phase in
+                        if let loaded = phase.image {
+                            loaded.resizable().scaledToFit()
+                        } else {
+                            Rectangle().fill(.quaternary)
+                        }
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 private struct RemoteThumb: View {
     let image: TiebaImage
 

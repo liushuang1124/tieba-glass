@@ -94,30 +94,27 @@ struct FullWidthImage: View {
     let image: TiebaImage
     let onTap: (TiebaImage) -> Void
 
-    private var ratio: CGFloat {
-        let raw = image.pixelAspectRatio ?? 4.0 / 3.0
-        return CGFloat(min(max(raw, 0.4), 2.5))
-    }
-
     var body: some View {
         Button {
             onTap(image)
         } label: {
-            Color.clear
-                .aspectRatio(ratio, contentMode: .fit)
-                .overlay {
-                    CachedAsyncImage(
-                        url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
-                        targetSize: CGSize(width: 380, height: 380)
-                    ) { phase in
-                        if let loaded = phase.image {
-                            loaded.resizable().scaledToFit()
-                        } else {
-                            Rectangle().fill(.quaternary)
-                        }
-                    }
+            CachedAsyncImage(
+                url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+                targetSize: CGSize(width: 420, height: 420)
+            ) { phase in
+                if let loaded = phase.image {
+                    loaded
+                        .resizable()
+                        .scaledToFit()
+                        .frame(maxWidth: .infinity)
+                } else {
+                    Rectangle()
+                        .fill(.quaternary)
+                        .aspectRatio(4.0 / 3.0, contentMode: .fit)
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .frame(maxWidth: .infinity)
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
         }
         .buttonStyle(.plain)
     }

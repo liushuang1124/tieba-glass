@@ -124,10 +124,6 @@ struct ThreadRow: View {
                 Label("\(thread.replyCount)", systemImage: "bubble.right")
                 Label("\(thread.viewCount)", systemImage: "eye")
                 Spacer(minLength: 8)
-                if let forum = thread.forumName, !forum.isEmpty, forum != forumName {
-                    Text("#\(forum)")
-                        .lineLimit(1)
-                }
                 Text(thread.authorName)
                     .lineLimit(1)
                 Text(relativeTime)

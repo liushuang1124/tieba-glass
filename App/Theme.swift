@@ -26,6 +26,19 @@ struct TiebaBackdrop: View {
                 .frame(width: 300, height: 300)
                 .blur(radius: 100)
                 .offset(x: 150, y: 330)
+
+            // 顶栏渐变：压在背景最上层，iOS 26 导航栏的玻璃会把这层颜色透出来
+            LinearGradient(
+                colors: [
+                    TiebaTheme.accent.opacity(scheme == .dark ? 0.42 : 0.28),
+                    TiebaTheme.accent.opacity(scheme == .dark ? 0.14 : 0.10),
+                    Color.clear
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: 280)
+            .frame(maxHeight: .infinity, alignment: .top)
         }
         .allowsHitTesting(false)
         .ignoresSafeArea()

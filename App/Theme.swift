@@ -18,10 +18,13 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 顶栏完全透明：不加底色、不加模糊、不加遮罩，
-    /// 内容和状态栏/导航栏直接重叠，Reddit 的做法。
+    /// 顶栏完全透明：不加底色、不加模糊、不加遮罩。
+    /// iOS 26 默认还会给滚动视图套一层 scroll edge effect，
+    /// 必须显式 hidden，否则看起来永远像盖了一层。
     func tiebaTopBlur() -> some View {
-        self.toolbarBackground(.hidden, for: .navigationBar)
+        self
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .scrollEdgeEffectHidden(true, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。

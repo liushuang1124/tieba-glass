@@ -43,6 +43,7 @@ struct ForumView: View {
             .padding(.vertical, 12)
         }
         .background(TiebaBackdrop())
+        .tiebaTopBlur()
         .navigationTitle(forumName)
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await model.reload(forum: forumName, sort: sort, onlyGood: onlyGood) }

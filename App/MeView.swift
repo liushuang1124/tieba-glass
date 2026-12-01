@@ -27,7 +27,7 @@ struct MeView: View {
                     ])
 
                     section(title: "关于", rows: [
-                        ("版本", "0.3.2"),
+                        ("版本", "0.3.3"),
                         ("模式", account.isLoggedIn ? "登录 / 只读" : "匿名 / 只读"),
                         ("数据", "贴吧公开接口")
                     ])
@@ -35,6 +35,7 @@ struct MeView: View {
                 .padding(TiebaTheme.pagePadding)
             }
             .background(TiebaBackdrop())
+            .tiebaTopBlur()
             .navigationTitle("我的")
             .sheet(isPresented: $showLogin) {
                 LoginSheet { credentials in

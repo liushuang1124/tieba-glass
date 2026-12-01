@@ -26,19 +26,6 @@ struct TiebaBackdrop: View {
                 .frame(width: 300, height: 300)
                 .blur(radius: 100)
                 .offset(x: 150, y: 330)
-
-            // 顶栏渐变：压在背景最上层，iOS 26 导航栏的玻璃会把这层颜色透出来
-            LinearGradient(
-                colors: [
-                    TiebaTheme.accent.opacity(scheme == .dark ? 0.42 : 0.28),
-                    TiebaTheme.accent.opacity(scheme == .dark ? 0.14 : 0.10),
-                    Color.clear
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: 280)
-            .frame(maxHeight: .infinity, alignment: .top)
         }
         .allowsHitTesting(false)
         .ignoresSafeArea()
@@ -52,6 +39,14 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
+    /// 顶部渐进模糊：隐藏导航栏底色，让内容从顶栏下方穿过，
+    /// 再用 iOS 26 的 soft scroll edge effect 做由深到浅的虚化。
+    func tiebaTopBlur() -> some View {
+        self
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .scrollEdgeEffectStyle(.soft, for: .top)
+    }
+
     /// 标准玻璃卡片：内边距 + 连续圆角。
     func glassCard(radius: CGFloat = TiebaTheme.cardRadius) -> some View {
         padding(14)

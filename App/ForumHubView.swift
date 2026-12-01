@@ -32,6 +32,7 @@ struct ForumHubView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .background(TiebaBackdrop())
+            .tiebaTopBlur()
             .navigationTitle("进吧")
             .navigationDestination(for: ForumRoute.self) { route in
                 ForumView(forumName: route.name)

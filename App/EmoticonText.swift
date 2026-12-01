@@ -20,7 +20,6 @@ struct EmoticonText: View {
         composed
             .font(font)
             .lineSpacing(lineSpacing)
-            .textSelection(.enabled)
             .frame(maxWidth: .infinity, alignment: .leading)
             .task(id: text) {
                 await loadEmoticons()

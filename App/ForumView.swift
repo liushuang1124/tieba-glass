@@ -9,7 +9,6 @@ struct ForumView: View {
     @State private var model = ForumFeedModel()
     @State private var onlyGood = false
     @State private var sort: TiebaForumSort = .replyTime
-    @Namespace private var zoom
 
     var body: some View {
         ScrollView {
@@ -21,7 +20,6 @@ struct ForumView: View {
                         ThreadRow(thread: thread)
                     }
                     .buttonStyle(.plain)
-                    .matchedTransitionSource(id: thread.id, in: zoom)
                     .onAppear {
                         guard thread.id == visibleThreads.last?.id else { return }
                         Task { await model.loadMore(forum: forumName) }
@@ -58,7 +56,6 @@ struct ForumView: View {
         }
         .navigationDestination(for: ThreadRoute.self) { route in
             ThreadView(route: route)
-                .navigationTransition(.zoom(sourceID: route.threadID, in: zoom))
         }
     }
 

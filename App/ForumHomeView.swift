@@ -34,7 +34,6 @@ struct ForumHomeView: View {
             }
             .navigationDestination(for: ThreadRoute.self) { route in
                 ThreadView(route: route)
-                    .navigationTransition(.zoom(sourceID: "feed-\(route.threadID)", in: zoom))
             }
             // 只在首次出现时加载；切 Tab 回来不再自动刷新
             .task {
@@ -100,7 +99,6 @@ struct ForumHomeView: View {
                 FeedThreadCard(thread: thread)
             }
             .buttonStyle(.plain)
-            .matchedTransitionSource(id: "feed-\(thread.id)", in: zoom)
             .onAppear {
                 guard thread.id == visibleThreads.last?.id else { return }
                 Task { await model.loadMore() }

@@ -28,7 +28,8 @@ struct SwipeBackEnabler: UIViewControllerRepresentable {
                   let gesture = navigationController.interactivePopGestureRecognizer else {
                 return
             }
-            gesture.delegate = nil
+            // 只启用，不改 delegate：系统 delegate 负责和滚动视图协调，
+            // 置空反而会让边缘手势在列表上时灵时不灵。
             gesture.isEnabled = true
         }
     }

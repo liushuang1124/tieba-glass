@@ -1,5 +1,6 @@
 import SwiftUI
 import TiebaKit
+import UIKit
 
 enum TiebaTheme {
     static let accent = Color(red: 0.13, green: 0.62, blue: 0.98)
@@ -8,33 +9,11 @@ enum TiebaTheme {
     static let gridSpacing: CGFloat = 5
 }
 
-/// 液态玻璃要有东西可以"透"，所以背景是深色渐变 + 两团光晕。
-/// 所有玻璃卡片都浮在这层上面，滚动时才会有折射感。
+/// 纯系统背景。之前那层蓝色光晕会整页泛蓝，去掉。
 struct TiebaBackdrop: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
-        ZStack {
-            base
-            Circle()
-                .fill(TiebaTheme.accent.opacity(scheme == .dark ? 0.28 : 0.16))
-                .frame(width: 340, height: 340)
-                .blur(radius: 90)
-                .offset(x: -130, y: -280)
-            Circle()
-                .fill(Color(red: 0.46, green: 0.36, blue: 0.96).opacity(scheme == .dark ? 0.22 : 0.12))
-                .frame(width: 300, height: 300)
-                .blur(radius: 100)
-                .offset(x: 150, y: 330)
-        }
-        .allowsHitTesting(false)
-        .ignoresSafeArea()
-    }
-
-    private var base: Color {
-        scheme == .dark
-            ? Color(red: 0.05, green: 0.06, blue: 0.09)
-            : Color(red: 0.95, green: 0.96, blue: 0.98)
+        Color(uiColor: .systemBackground)
+            .ignoresSafeArea()
     }
 }
 

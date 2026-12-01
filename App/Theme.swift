@@ -39,45 +39,6 @@ extension View {
     }
 }
 
-/// 只覆盖状态栏高度的纯模糊条，不加 material 底色；
-/// 底部 20pt 渐变到页面背景，避免硬边看起来像遮罩。
-struct TopBlurBand: View {
-    var height: CGFloat = 110
-    var fadeHeight: CGFloat = 30
-
-    var body: some View {
-        ZStack(alignment: .bottom) {
-            BlurEffectView(style: .regular)
-            LinearGradient(
-                colors: [
-                    Color(uiColor: .systemGroupedBackground).opacity(0),
-                    Color(uiColor: .systemGroupedBackground)
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-            .frame(height: fadeHeight)
-        }
-        .frame(height: height)
-        .clipped()
-        .allowsHitTesting(false)
-    }
-}
-
-private struct BlurEffectView: UIViewRepresentable {
-    let style: UIBlurEffect.Style
-
-    func makeUIView(context: Context) -> UIVisualEffectView {
-        let view = UIVisualEffectView(effect: UIBlurEffect(style: style))
-        view.isUserInteractionEnabled = false
-        return view
-    }
-
-    func updateUIView(_ uiView: UIVisualEffectView, context: Context) {
-        uiView.effect = UIBlurEffect(style: style)
-    }
-}
-
 struct AvatarView: View {
     let portrait: String?
     var size: CGFloat = 34

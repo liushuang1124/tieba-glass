@@ -6,7 +6,7 @@ struct TiebaGlassApp: App {
         WindowGroup {
             RootTabView()
                 .overlay(alignment: .top) {
-                    TopBlurBand()
+                    VariableBlurTopBar()
                         .ignoresSafeArea(edges: .top)
                 }
         }

@@ -93,14 +93,14 @@ struct ForumHomeView: View {
                 .padding(.vertical, 40)
         }
 
-        ForEach(model.threads) { thread in
+        ForEach(visibleThreads) { thread in
             NavigationLink(value: ThreadRoute(threadID: thread.id, forum: thread.forumName ?? "")) {
                 FeedThreadCard(thread: thread)
             }
             .buttonStyle(.plain)
             .matchedTransitionSource(id: "feed-\(thread.id)", in: zoom)
             .onAppear {
-                guard thread.id == model.threads.last?.id else { return }
+                guard thread.id == visibleThreads.last?.id else { return }
                 Task { await model.loadMore() }
             }
         }
@@ -111,6 +111,12 @@ struct ForumHomeView: View {
                 .foregroundStyle(.secondary)
                 .padding(.vertical, 24)
         }
+    }
+
+    private var visibleThreads: [ForumThread] {
+        SettingsStore.shared.hideVideoThreads
+            ? model.threads.filter { !$0.hasVideo }
+            : model.threads
     }
 
     private func openQuery() {

@@ -58,7 +58,10 @@ struct AvatarView: View {
     var size: CGFloat = 34
 
     var body: some View {
-        AsyncImage(url: TiebaURL.avatar(portrait)) { phase in
+        CachedAsyncImage(
+            url: TiebaURL.avatar(portrait),
+            targetSize: CGSize(width: size, height: size)
+        ) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {

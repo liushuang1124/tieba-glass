@@ -97,7 +97,8 @@ enum PbFeedCodec {
                 lastReplyAt: lastTime > 0 ? Date(timeIntervalSince1970: lastTime) : nil,
                 abstractText: abstract,
                 previewImages: images,
-                forumName: raw.string(28).isEmpty ? nil : raw.string(28)
+                forumName: raw.string(28).isEmpty ? nil : raw.string(28),
+                hasVideo: !raw.message(79).isEmpty
             ))
         }
         return threads

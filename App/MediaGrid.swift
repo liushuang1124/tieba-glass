@@ -7,7 +7,10 @@ struct MediaThumb: View {
     var size: CGFloat = 64
 
     var body: some View {
-        AsyncImage(url: image.thumbnail ?? image.original) { phase in
+        CachedAsyncImage(
+            url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+            targetSize: CGSize(width: size, height: size)
+        ) { phase in
             if let loaded = phase.image {
                 loaded.resizable().scaledToFill()
             } else {
@@ -88,7 +91,10 @@ private struct RemoteThumb: View {
     let image: TiebaImage
 
     var body: some View {
-        AsyncImage(url: image.thumbnail ?? image.original) { phase in
+        CachedAsyncImage(
+            url: image.displayURL(highQuality: SettingsStore.shared.autoHighQuality),
+            targetSize: CGSize(width: 220, height: 220)
+        ) { phase in
             if let loaded = phase.image {
                 loaded.resizable().scaledToFill()
             } else if phase.error != nil {

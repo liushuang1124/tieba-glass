@@ -28,6 +28,11 @@ public struct TiebaImage: Identifiable, Hashable, Sendable {
         guard let raw = pixelAspectRatio else { return 4.0 / 3.0 }
         return min(max(raw, 0.62), 1.9)
     }
+
+    /// 自动高清开关：开时优先原图，关时优先缩略图。
+    public func displayURL(highQuality: Bool) -> URL? {
+        highQuality ? (original ?? thumbnail) : (thumbnail ?? original)
+    }
 }
 
 public struct ForumThread: Identifiable, Hashable, Sendable {
@@ -45,6 +50,8 @@ public struct ForumThread: Identifiable, Hashable, Sendable {
     public let previewImages: [TiebaImage]
     /// 吧页列表里等于当前吧名；推荐流里是帖子所属的吧。
     public var forumName: String? = nil
+    /// 视频帖标记，用于「屏蔽视频帖子」开关。
+    public var hasVideo: Bool = false
 }
 
 public enum PostBlock: Hashable, Sendable {

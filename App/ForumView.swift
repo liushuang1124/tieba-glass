@@ -15,14 +15,14 @@ struct ForumView: View {
             LazyVStack(spacing: 10) {
                 filterBar
 
-                ForEach(model.threads) { thread in
+                ForEach(visibleThreads) { thread in
                     NavigationLink(value: ThreadRoute(threadID: thread.id, forum: forumName)) {
                         ThreadRow(thread: thread)
                     }
                     .buttonStyle(.plain)
                     .matchedTransitionSource(id: thread.id, in: zoom)
                     .onAppear {
-                        guard thread.id == model.threads.last?.id else { return }
+                        guard thread.id == visibleThreads.last?.id else { return }
                         Task { await model.loadMore(forum: forumName) }
                     }
                 }
@@ -59,8 +59,13 @@ struct ForumView: View {
         }
     }
 
-    private var filterBar: some View {
-        HStack(spacing: 10) {
+    private var visibleThreads: [ForumThread] {
+        SettingsStore.shared.hideVideoThreads
+            ? model.threads.filter { !$0.hasVideo }
+            : model.threads
+    }
+
+    private var filterBar: some View {        HStack(spacing: 10) {
             Picker("分类", selection: $onlyGood) {
                 Text("最新").tag(false)
                 Text("精华").tag(true)

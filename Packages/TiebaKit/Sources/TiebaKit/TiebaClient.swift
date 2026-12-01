@@ -224,6 +224,7 @@ public struct TiebaClient: Sendable {
             }
 
             let seconds = int64Value(raw["last_time_int"])
+            let hasVideoInfo = raw["video_info"] != nil && !(raw["video_info"] is NSNull)
             threads.append(ForumThread(
                 id: tid,
                 title: title,
@@ -237,7 +238,8 @@ public struct TiebaClient: Sendable {
                 lastReplyAt: seconds > 0 ? Date(timeIntervalSince1970: TimeInterval(seconds)) : nil,
                 abstractText: abstract,
                 previewImages: images,
-                forumName: forum
+                forumName: forum,
+                hasVideo: hasVideoInfo || stringValue(raw["is_video"]) == "1"
             ))
         }
         return threads

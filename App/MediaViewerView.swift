@@ -55,7 +55,7 @@ private struct ZoomableImage: View {
     @State private var committedOffset: CGSize = .zero
 
     var body: some View {
-        AsyncImage(url: url) { phase in
+        CachedAsyncImage(url: url, targetSize: nil) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFit()
             } else if phase.error != nil {

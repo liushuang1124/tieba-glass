@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 import TiebaKit
@@ -37,6 +38,18 @@ final class HomeFeedModel {
             page = 1
             hasMore = !list.isEmpty
             isLoaded = true
+
+            // 首屏图片预热，滚动时直接命中缓存
+            let urls = list.flatMap { $0.previewImages }
+                .compactMap { $0.displayURL(highQuality: SettingsStore.shared.autoHighQuality) }
+            if !urls.isEmpty {
+                Task {
+                    await ImagePipeline.shared.prefetch(
+                        Array(urls.prefix(12)),
+                        targetSize: CGSize(width: 220, height: 220)
+                    )
+                }
+            }
         } catch {
             errorText = message(for: error)
         }

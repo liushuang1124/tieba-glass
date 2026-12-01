@@ -3,6 +3,7 @@ import TiebaKit
 
 struct MeView: View {
     @State private var account = AccountStore.shared
+    @State private var settings = SettingsStore.shared
     @State private var showLogin = false
 
     var body: some View {
@@ -10,6 +11,7 @@ struct MeView: View {
             ScrollView {
                 VStack(spacing: 16) {
                     accountCard
+                    settingsSection
 
                     if let errorText = account.errorText {
                         Text(errorText)
@@ -25,7 +27,7 @@ struct MeView: View {
                     ])
 
                     section(title: "关于", rows: [
-                        ("版本", "0.2.2"),
+                        ("版本", "0.3.0"),
                         ("模式", account.isLoggedIn ? "登录 / 只读" : "匿名 / 只读"),
                         ("数据", "贴吧公开接口")
                     ])
@@ -104,6 +106,33 @@ struct MeView: View {
             }
         }
         .glassCard()
+    }
+
+    private var settingsSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("内容与图片")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            VStack(spacing: 0) {
+                Toggle("自动高清图片", isOn: Binding(
+                    get: { settings.autoHighQuality },
+                    set: { settings.setAutoHighQuality($0) }
+                ))
+                .padding(.vertical, 9)
+
+                Divider().opacity(0.4)
+
+                Toggle("屏蔽视频帖子", isOn: Binding(
+                    get: { settings.hideVideoThreads },
+                    set: { settings.setHideVideoThreads($0) }
+                ))
+                .padding(.vertical, 9)
+            }
+            .font(.subheadline)
+            .padding(.horizontal, 14)
+            .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        }
     }
 
     private func section(title: String, rows: [(String, String)]) -> some View {

@@ -154,9 +154,9 @@ struct PostCard: View {
                 .buttonStyle(.plain)
             }
         }
-        .padding(isMain ? 16 : 14)
+        .padding(isMain ? 2 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: isMain ? 22 : 20, style: .continuous))
+        .modifier(PostCardChrome(isMain: isMain))
     }
 
     private var content: some View {
@@ -219,6 +219,21 @@ struct PostCard: View {
             }
         }
         return groups
+    }
+}
+
+private struct PostCardChrome: ViewModifier {
+    let isMain: Bool
+
+    func body(content: Content) -> some View {
+        if isMain {
+            content
+        } else {
+            content.glassEffect(
+                .regular,
+                in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+            )
+        }
     }
 }
 

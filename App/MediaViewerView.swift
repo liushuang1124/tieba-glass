@@ -20,8 +20,14 @@ struct MediaViewerView: View {
 
             TabView(selection: $index) {
                 ForEach(images.indices, id: \.self) { position in
-                    ZoomableImage(url: images[position].original ?? images[position].thumbnail)
-                        .tag(position)
+                    ZStack {
+                        // 点空白处直接关闭；点图片本身不触发，留给双击缩放
+                        Color.black
+                            .ignoresSafeArea()
+                            .onTapGesture { dismiss() }
+                        ZoomableImage(url: images[position].original ?? images[position].thumbnail)
+                    }
+                    .tag(position)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: .never))

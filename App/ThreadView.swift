@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import TiebaKit
+import UIKit
 
 struct ThreadView: View {
     let route: ThreadRoute
@@ -321,8 +322,8 @@ private struct PostCardChrome: ViewModifier {
         if isMain {
             content
         } else {
-            content.glassEffect(
-                .regular,
+            content.background(
+                Color(uiColor: .secondarySystemBackground),
                 in: RoundedRectangle(cornerRadius: 20, style: .continuous)
             )
         }

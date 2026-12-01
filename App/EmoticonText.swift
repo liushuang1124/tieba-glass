@@ -55,11 +55,23 @@ struct EmoticonText: View {
             guard let url = URL(string: "https://tb2.bdstatic.com/tb/editor/images/client/image_emoticon\(code).png") else {
                 continue
             }
-            if let image = await ImagePipeline.shared.image(for: url, targetSize: CGSize(width: 30, height: 30)) {
-                loaded[code] = image
+            if let image = await ImagePipeline.shared.image(for: url, targetSize: nil) {
+                loaded[code] = Self.resized(image, to: 30)
             }
         }
         images = loaded
+    }
+
+    /// 贴吧表情源图只有 20px 左右，直接按 3x 缩放会变成 7pt。
+    /// 统一重绘成 30pt，和正文行高匹配。
+    private static func resized(_ image: UIImage, to size: CGFloat) -> UIImage {
+        let target = CGSize(width: size, height: size)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(size: target, format: format)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
     }
 
     private static func parse(_ text: String) -> [Token] {

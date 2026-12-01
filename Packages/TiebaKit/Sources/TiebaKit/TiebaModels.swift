@@ -98,6 +98,18 @@ public struct TiebaSubPost: Identifiable, Hashable, Sendable {
     }
 }
 
+public struct FollowedForum: Identifiable, Hashable, Sendable {
+    public let id: Int64
+    public let name: String
+    public let avatar: URL?
+
+    init(id: Int64, name: String, avatar: URL?) {
+        self.id = id
+        self.name = name
+        self.avatar = avatar
+    }
+}
+
 public struct TiebaThreadPage: Sendable {
     public let forumName: String
     public let title: String

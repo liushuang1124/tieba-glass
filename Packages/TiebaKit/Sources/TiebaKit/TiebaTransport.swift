@@ -39,6 +39,33 @@ public struct TiebaTransport: Sendable {
         return try await send(request)
     }
 
+    func postForm(
+        host: String,
+        path: String,
+        fields: [String: String],
+        headers: [String: String] = [:]
+    ) async throws -> Data {
+        guard let url = URL(string: host + path) else {
+            throw TiebaError.badResponse
+        }
+        var request = URLRequest(url: url)
+        request.httpMethod = "POST"
+        request.setValue("application/x-www-form-urlencoded; charset=utf-8", forHTTPHeaderField: "Content-Type")
+        request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        headers.forEach { request.setValue($0.value, forHTTPHeaderField: $0.key) }
+
+        var allowed = CharacterSet.urlQueryAllowed
+        allowed.remove(charactersIn: "&+=?")
+        func escape(_ value: String) -> String {
+            value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+        }
+        request.httpBody = fields
+            .map { "\(escape($0.key))=\(escape($0.value))" }
+            .joined(separator: "&")
+            .data(using: .utf8)
+        return try await send(request)
+    }
+
     func postProtobuf(
         host: String,
         path: String,

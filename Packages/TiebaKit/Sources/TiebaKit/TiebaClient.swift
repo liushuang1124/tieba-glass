@@ -120,6 +120,47 @@ public struct TiebaClient: Sendable {
         return try PbFloorCodec.decode(data)
     }
 
+    /// 我关注的吧。需要登录态（BDUSS + uid）。
+    public func followedForums() async throws -> [FollowedForum] {
+        guard let credentials, credentials.isUsable else {
+            throw TiebaError.server(code: 4, message: "请先登录")
+        }
+        let data = try await transport.postForm(
+            host: "https://c.tieba.baidu.com",
+            path: "/c/f/forum/getforumlist",
+            fields: [
+                "BDUSS": credentials.bduss,
+                "stoken": credentials.stoken,
+                "user_id": credentials.uid,
+                "_client_version": "11.10.8.6"
+            ],
+            headers: [
+                "User-Agent": "bdtb for Android 11.10.8.6",
+                "Cookie": credentials.cookieHeader
+            ]
+        )
+
+        guard let root = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw TiebaError.badResponse
+        }
+        let code = Self.intValue(root["error_code"])
+        if code != 0 {
+            throw TiebaError.server(code: code, message: Self.stringValue(root["error_msg"]))
+        }
+
+        let list = root["forum_info"] as? [[String: Any]] ?? []
+        return list.compactMap { item in
+            let name = Self.stringValue(item["forum_name"])
+            guard !name.isEmpty else { return nil }
+            let avatar = Self.stringValue(item["avatar"])
+            return FollowedForum(
+                id: Self.int64Value(item["forum_id"]),
+                name: name,
+                avatar: avatar.isEmpty ? nil : URL(string: avatar)
+            )
+        }
+    }
+
     /// 当前登录用户。走 web 端 newmoindex，返回 uid / 昵称 / 头像 / tbs。
     public func currentUser() async throws -> TiebaUser {
         guard let credentials, credentials.isUsable else {

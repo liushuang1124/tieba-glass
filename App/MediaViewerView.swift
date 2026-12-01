@@ -21,12 +21,12 @@ struct MediaViewerView: View {
             TabView(selection: $index) {
                 ForEach(images.indices, id: \.self) { position in
                     ZStack {
-                        // 点空白处直接关闭；点图片本身不触发，留给双击缩放
-                        Color.black
-                            .ignoresSafeArea()
-                            .onTapGesture { dismiss() }
+                        Color.black.ignoresSafeArea()
                         ZoomableImage(url: images[position].original ?? images[position].thumbnail)
                     }
+                    .contentShape(Rectangle())
+                    // 单击任意位置关闭；缩放用双指，不抢单击
+                    .onTapGesture { dismiss() }
                     .tag(position)
                 }
             }
@@ -76,7 +76,6 @@ private struct ZoomableImage: View {
         .offset(offset)
         .gesture(magnify)
         .simultaneousGesture(drag)
-        .onTapGesture(count: 2) { toggleZoom() }
     }
 
     private var magnify: some Gesture {
@@ -105,19 +104,5 @@ private struct ZoomableImage: View {
             .onEnded { _ in
                 committedOffset = offset
             }
-    }
-
-    private func toggleZoom() {
-        withAnimation(.snappy) {
-            if scale > 1 {
-                scale = 1
-                committedScale = 1
-                offset = .zero
-                committedOffset = .zero
-            } else {
-                scale = 2.4
-                committedScale = 2.4
-            }
-        }
     }
 }

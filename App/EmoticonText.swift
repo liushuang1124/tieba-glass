@@ -55,7 +55,7 @@ struct EmoticonText: View {
             guard let url = URL(string: "https://tb2.bdstatic.com/tb/editor/images/client/image_emoticon\(code).png") else {
                 continue
             }
-            if let image = await ImagePipeline.shared.image(for: url, targetSize: CGSize(width: 22, height: 22)) {
+            if let image = await ImagePipeline.shared.image(for: url, targetSize: CGSize(width: 30, height: 30)) {
                 loaded[code] = image
             }
         }

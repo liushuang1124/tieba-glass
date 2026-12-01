@@ -43,6 +43,7 @@ struct ForumView: View {
             .padding(.vertical, 12)
         }
         .background(TiebaBackdrop())
+        .background(SwipeBackEnabler().frame(width: 0, height: 0))
         .tiebaTopBlur()
         .navigationTitle(forumName)
         .navigationBarTitleDisplayMode(.inline)

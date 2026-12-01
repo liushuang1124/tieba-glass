@@ -30,6 +30,8 @@ struct MediaThumb: View {
 struct TiebaMediaGrid: View {
     let images: [TiebaImage]
     let onTap: (TiebaImage) -> Void
+    /// 单图最大宽度；传 nil 表示铺满容器（主帖用）。
+    var maxImageWidth: CGFloat? = 268
 
     private var spacing: CGFloat { 5 }
 
@@ -49,7 +51,7 @@ struct TiebaMediaGrid: View {
                 .aspectRatio(CGFloat(image.aspectRatio), contentMode: .fit)
                 .overlay { RemoteThumb(image: image) }
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .frame(maxWidth: 268, alignment: .leading)
+                .frame(maxWidth: maxImageWidth ?? .infinity, alignment: .leading)
         }
         .buttonStyle(.plain)
     }

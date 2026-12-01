@@ -12,24 +12,38 @@ struct ThreadView: View {
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
-                if let title = model.title, !title.isEmpty {
-                    Text(title)
-                        .font(.title3.weight(.bold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 4)
-                        .padding(.bottom, 2)
-                }
-
-                ForEach(model.posts) { post in
+                if let main = mainPost {
                     PostCard(
-                        post: post,
-                        onImageTap: { image in
-                            selectedImage = image
-                        },
-                        onOpenSubPosts: { target in
-                            subPostTarget = target
-                        }
+                        post: main,
+                        onImageTap: { selectedImage = $0 },
+                        onOpenSubPosts: { subPostTarget = $0 },
+                        style: .main,
+                        title: model.title
                     )
+
+                    ForEach(replies) { post in
+                        PostCard(
+                            post: post,
+                            onImageTap: { selectedImage = $0 },
+                            onOpenSubPosts: { subPostTarget = $0 }
+                        )
+                    }
+                } else {
+                    if let title = model.title, !title.isEmpty {
+                        Text(title)
+                            .font(.title2.weight(.bold))
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 4)
+                            .padding(.bottom, 2)
+                    }
+
+                    ForEach(model.posts) { post in
+                        PostCard(
+                            post: post,
+                            onImageTap: { selectedImage = $0 },
+                            onOpenSubPosts: { subPostTarget = $0 }
+                        )
+                    }
                 }
 
                 if model.isLoading {
@@ -59,22 +73,40 @@ struct ThreadView: View {
             SubPostSheet(threadID: route.threadID, post: post)
         }
     }
+
+    private var mainPost: TiebaPost? {
+        model.posts.first(where: { $0.floor == 1 })
+    }
+
+    private var replies: [TiebaPost] {
+        model.posts.filter { $0.floor != 1 }
+    }
 }
 
 struct PostCard: View {
+    enum Style {
+        case main
+        case reply
+    }
+
     let post: TiebaPost
     let onImageTap: (TiebaImage) -> Void
     let onOpenSubPosts: (TiebaPost) -> Void
+    var style: Style = .reply
+    var title: String? = nil
+
+    private var isMain: Bool { style == .main }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 10) {
-                AvatarView(portrait: post.portrait, size: 34)
+        VStack(alignment: .leading, spacing: isMain ? 12 : 10) {
+            HStack(spacing: isMain ? 12 : 10) {
+                AvatarView(portrait: post.portrait, size: isMain ? 44 : 34)
+
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 5) {
                         Text(post.authorName)
-                            .font(.footnote.weight(.semibold))
-                        if post.floor == 1 {
+                            .font(isMain ? Font.headline : Font.footnote.weight(.semibold))
+                        if isMain {
                             Text("楼主")
                                 .font(.system(size: 9, weight: .bold))
                                 .padding(.horizontal, 4)
@@ -88,14 +120,24 @@ struct PostCard: View {
                     }
                     if let date = post.createdAt {
                         Text(date, format: .dateTime.month().day().hour().minute())
-                            .font(.caption2)
+                            .font(isMain ? Font.caption : Font.caption2)
                             .foregroundStyle(.secondary)
                     }
                 }
+
                 Spacer(minLength: 8)
-                Text("#\(post.floor)")
-                    .font(.caption2.monospacedDigit())
-                    .foregroundStyle(.secondary)
+
+                if !isMain {
+                    Text("#\(post.floor)")
+                        .font(.caption2.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+
+            if isMain, let title, !title.isEmpty {
+                Text(title)
+                    .font(.title3.weight(.bold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             content
@@ -105,28 +147,33 @@ struct PostCard: View {
                     onOpenSubPosts(post)
                 } label: {
                     Text("\(post.subPostCount) 条楼中楼")
-                        .font(.caption2)
+                        .font(isMain ? Font.caption : Font.caption2)
                         .foregroundStyle(TiebaTheme.accent)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(14)
+        .padding(isMain ? 16 : 14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: isMain ? 22 : 20, style: .continuous))
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: isMain ? 10 : 8) {
             ForEach(groupedBlocks) { group in
                 switch group {
                 case let .text(text, _):
                     Text(text)
-                        .font(.callout)
+                        .font(isMain ? Font.body : Font.callout)
+                        .lineSpacing(isMain ? 3 : 0)
                         .textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 case let .images(images, _):
-                    TiebaMediaGrid(images: images, onTap: onImageTap)
+                    TiebaMediaGrid(
+                        images: images,
+                        onTap: onImageTap,
+                        maxImageWidth: isMain ? nil : 268
+                    )
                 }
             }
         }

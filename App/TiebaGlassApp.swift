@@ -5,10 +5,6 @@ struct TiebaGlassApp: App {
     var body: some Scene {
         WindowGroup {
             RootTabView()
-                .overlay(alignment: .top) {
-                    StatusBarBlur()
-                        .ignoresSafeArea(edges: .top)
-                }
         }
     }
 }

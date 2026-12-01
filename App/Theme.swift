@@ -18,10 +18,13 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 顶栏只隐藏系统底色；模糊改由最顶部的 StatusBarBlur 负责，
-    /// 范围只到状态栏高度，不会盖住整个导航栏。
+    /// 系统渐进模糊：内容滚到顶栏下方时由清晰逐渐虚化。
+    /// iOS 26 只提供整条顶栏范围的 soft/hard，没有“只模糊状态栏”的公开 API，
+    /// 自己拿 material 拼窄带看起来会像遮罩，所以用系统的。
     func tiebaTopBlur() -> some View {
-        self.toolbarBackground(.hidden, for: .navigationBar)
+        self
+            .toolbarBackground(.hidden, for: .navigationBar)
+            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。
@@ -35,30 +38,6 @@ extension View {
         padding(.horizontal, 13)
             .padding(.vertical, 8)
             .glassEffect(.regular, in: Capsule())
-    }
-}
-
-/// 只在状态栏高度铺一条毛玻璃，底部渐隐。
-/// Reddit 那种：内容从状态栏下面穿过，被模糊，但导航栏区域保持通透。
-struct StatusBarBlur: View {
-    var height: CGFloat = 62
-
-    var body: some View {
-        Rectangle()
-            .fill(.ultraThinMaterial)
-            .frame(height: height)
-            .mask(
-                LinearGradient(
-                    stops: [
-                        .init(color: .black, location: 0),
-                        .init(color: .black, location: 0.72),
-                        .init(color: .clear, location: 1)
-                    ],
-                    startPoint: .top,
-                    endPoint: .bottom
-                )
-            )
-            .allowsHitTesting(false)
     }
 }
 

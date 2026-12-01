@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import TiebaKit
 
 struct ForumHomeView: View {
@@ -172,6 +173,9 @@ struct FeedThreadCard: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .background(
+            Color(uiColor: .systemBackground),
+            in: RoundedRectangle(cornerRadius: 20, style: .continuous)
+        )
     }
 }

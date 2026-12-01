@@ -9,10 +9,10 @@ enum TiebaTheme {
     static let gridSpacing: CGFloat = 5
 }
 
-/// 纯系统背景。之前那层蓝色光晕会整页泛蓝，去掉。
+/// 系统分组背景：浅色模式浅灰、深色模式纯黑，白色卡片才会浮出来。
 struct TiebaBackdrop: View {
     var body: some View {
-        Color(uiColor: .systemBackground)
+        Color(uiColor: .systemGroupedBackground)
             .ignoresSafeArea()
     }
 }

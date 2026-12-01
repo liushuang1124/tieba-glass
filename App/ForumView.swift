@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import SwiftUI
 import TiebaKit
 
@@ -142,7 +143,10 @@ struct ThreadRow: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background(
+            Color(uiColor: .systemBackground),
+            in: RoundedRectangle(cornerRadius: 18, style: .continuous)
+        )
     }
 
     private func badge(_ text: String, color: Color) -> some View {

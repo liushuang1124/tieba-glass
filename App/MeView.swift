@@ -27,7 +27,7 @@ struct MeView: View {
                     ])
 
                     section(title: "关于", rows: [
-                        ("版本", "0.5.9"),
+                        ("版本", appVersion),
                         ("模式", account.isLoggedIn ? "登录 / 只读" : "匿名 / 只读"),
                         ("数据", "贴吧公开接口")
                     ])
@@ -43,6 +43,13 @@ struct MeView: View {
                 }
             }
         }
+    }
+
+    /// 直接读安装包里的版本，装的是哪个包就显示哪个版本，避免写死对不上。
+    private var appVersion: String {
+        let short = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        return build.isEmpty ? short : "\(short) (\(build))"
     }
 
     private var accountCard: some View {

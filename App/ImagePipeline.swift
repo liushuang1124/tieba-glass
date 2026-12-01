@@ -71,7 +71,7 @@ actor ImagePipeline {
     /// 低电量模式下直接跳过，省流量也省电。
     func prefetch(_ urls: [URL], targetSize: CGSize?) {
         guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        for url in urls.prefix(10) {
+        for url in urls.prefix(24) {
             Task { _ = await self.image(for: url, targetSize: targetSize) }
         }
     }

@@ -38,18 +38,7 @@ final class HomeFeedModel {
             page = 1
             hasMore = !list.isEmpty
             isLoaded = true
-
-            // 首屏图片预热，滚动时直接命中缓存
-            let urls = list.flatMap { $0.previewImages }
-                .compactMap { $0.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality) }
-            if !urls.isEmpty {
-                Task {
-                    await ImagePipeline.shared.prefetch(
-                        Array(urls.prefix(8)),
-                        targetSize: CGSize(width: 200, height: 200)
-                    )
-                }
-            }
+            prefetchImages(in: list)
         } catch {
             errorText = message(for: error)
         }
@@ -77,6 +66,19 @@ final class HomeFeedModel {
             return description
         }
         return error.localizedDescription
+    }
+
+    /// 预取尺寸必须和列表实际解码尺寸一致（220pt），否则缓存 key 对不上。
+    private func prefetchImages(in threads: [ForumThread]) {
+        let urls = threads.flatMap { $0.previewImages }
+            .compactMap { $0.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality) }
+        guard !urls.isEmpty else { return }
+        Task {
+            await ImagePipeline.shared.prefetch(
+                Array(urls.prefix(36)),
+                targetSize: CGSize(width: 220, height: 220)
+            )
+        }
     }
 }
 
@@ -130,6 +132,7 @@ final class ForumFeedModel {
             } else {
                 threads.append(contentsOf: list)
                 page = next
+                prefetchImages(in: list)
             }
         } catch {
             hasMore = false

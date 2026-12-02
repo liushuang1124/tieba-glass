@@ -248,6 +248,12 @@ struct FeedExpandableImage: View {
 struct FeedThreadCard: View {
     let thread: ForumThread
 
+    /// 宽高比低于 0.55（约高于 1.8:1）才算超长图，只有这种才收起+展开。
+    private static func isLongImage(_ image: TiebaImage) -> Bool {
+        guard let ratio = image.aspectRatio else { return false }
+        return ratio < 0.55
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let forum = thread.forumName, !forum.isEmpty {
@@ -270,7 +276,12 @@ struct FeedThreadCard: View {
             }
 
             if thread.previewImages.count == 1, let image = thread.previewImages.first {
-                FeedExpandableImage(image: image)
+                if Self.isLongImage(image) {
+                    FeedExpandableImage(image: image)
+                } else {
+                    FeedCoverImage(image: image)
+                        .allowsHitTesting(false)
+                }
             } else if !thread.previewImages.isEmpty {
                 TiebaMediaGrid(images: thread.previewImages, onTap: { _ in })
                     .allowsHitTesting(false)

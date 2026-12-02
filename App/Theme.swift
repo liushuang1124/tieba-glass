@@ -18,11 +18,11 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 关掉系统整条顶栏的滚动边缘效果，模糊交给 TopBlurBand。
+    /// 系统默认的顶栏渐进模糊。
     func tiebaTopBlur() -> some View {
         self
             .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。

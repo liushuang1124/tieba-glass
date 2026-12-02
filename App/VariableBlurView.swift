@@ -83,11 +83,11 @@ final class VariableBlurUIView: UIVisualEffectView {
         ) else {
             return nil
         }
-        let colors = [UIColor.white.cgColor, UIColor.black.cgColor] as CFArray
+        let colors = [UIColor.white.cgColor, UIColor.white.cgColor, UIColor.black.cgColor] as CFArray
         guard let gradient = CGGradient(
             colorsSpace: colorSpace,
             colors: colors,
-            locations: [0, 1]
+            locations: [0, 0.55, 1]
         ) else {
             return nil
         }
@@ -98,10 +98,10 @@ final class VariableBlurUIView: UIVisualEffectView {
     }
 }
 
-/// 顶部一条短渐变模糊：100pt 高度，到导航栏下方结束。
+/// 顶部 54pt 渐变模糊：前 55% 保持最大模糊，后段渐隐，接近系统 soft 效果。
 struct TopGradientBlur: View {
-    var height: CGFloat = 100
-    var maxBlurRadius: CGFloat = 18
+    var height: CGFloat = 54
+    var maxBlurRadius: CGFloat = 16
 
     var body: some View {
         VariableBlurView(maxBlurRadius: maxBlurRadius, direction: .bottom)

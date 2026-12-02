@@ -171,8 +171,8 @@ struct FeedCoverImage: View {
 
     var body: some View {
         CachedAsyncImage(
-            url: image.displayURL(highQuality: SettingsStore.shared.effectiveHighQuality),
-            targetSize: CGSize(width: 520, height: 320)
+            url: image.displayURL(highQuality: true),
+            targetSize: CGSize(width: 1000, height: 700)
         ) { phase in
             if let uiImage = phase.image {
                 uiImage

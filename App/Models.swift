@@ -75,7 +75,7 @@ final class HomeFeedModel {
         let highQuality = SettingsStore.shared.effectiveHighQuality
         let single = threads.filter { $0.previewImages.count == 1 }
             .flatMap { $0.previewImages }
-            .compactMap { $0.displayURL(highQuality: highQuality) }
+            .compactMap { $0.displayURL(highQuality: true) }
         let multi = threads.filter { $0.previewImages.count > 1 }
             .flatMap { $0.previewImages }
             .compactMap { $0.displayURL(highQuality: highQuality) }
@@ -83,7 +83,7 @@ final class HomeFeedModel {
         Task {
             await ImagePipeline.shared.prefetch(
                 single,
-                targetSize: CGSize(width: 520, height: 320)
+                targetSize: CGSize(width: 1000, height: 700)
             )
             await ImagePipeline.shared.prefetch(
                 multi,

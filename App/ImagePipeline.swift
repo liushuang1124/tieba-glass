@@ -17,16 +17,19 @@ actor ImagePipeline {
 
     private var inflight: [String: Task<UIImage?, Never>] = [:]
     private let session: URLSession
+    private let diskCache: URLCache
     // 统一按 3x 取像素上限：iPhone 主流是 3x，2x 设备只是多解一点，换取离屏读取的线程安全。
     private let scale: CGFloat = 3.0
 
     init() {
         let configuration = URLSessionConfiguration.default
-        configuration.urlCache = URLCache(
+        let cache = URLCache(
             memoryCapacity: 32 * 1024 * 1024,
             diskCapacity: 256 * 1024 * 1024,
             diskPath: "tieba-image-cache"
         )
+        diskCache = cache
+        configuration.urlCache = cache
         configuration.requestCachePolicy = .returnCacheDataElseLoad
         configuration.timeoutIntervalForRequest = 20
         // 限制单域名并发，避免列表快速滚动时一次性拉起太多连接
@@ -78,6 +81,18 @@ actor ImagePipeline {
 
     func clearMemory() {
         memory.removeAllObjects()
+    }
+
+    /// 清空内存 + 磁盘图片缓存。
+    func clearCache() {
+        memory.removeAllObjects()
+        diskCache.removeAllCachedResponses()
+        inflight.removeAll()
+    }
+
+    /// 磁盘缓存占用（字节）。
+    func cacheDiskBytes() -> Int {
+        diskCache.currentDiskUsage
     }
 
     private func cacheKey(url: URL, size: CGSize?) -> String {

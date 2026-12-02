@@ -189,6 +189,61 @@ struct FeedCoverImage: View {
     }
 }
 
+/// 首页单图：默认 240pt 裁切收起，点「展开」后按原比例完整显示，并自动换成原图。
+struct FeedExpandableImage: View {
+    let image: TiebaImage
+    @State private var expanded = false
+
+    var body: some View {
+        Group {
+            if expanded {
+                CachedAsyncImage(
+                    url: image.displayURL(highQuality: true),
+                    targetSize: CGSize(width: 1400, height: 1400)
+                ) { phase in
+                    if let uiImage = phase.image {
+                        uiImage
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: .infinity)
+                    } else {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 240)
+                    }
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(alignment: .bottomTrailing) {
+                    pill(title: "收起", icon: "arrow.down.right.and.arrow.up.left") {
+                        withAnimation(.snappy) { expanded = false }
+                    }
+                    .padding(8)
+                }
+            } else {
+                FeedCoverImage(image: image)
+                    .overlay(alignment: .bottomTrailing) {
+                        pill(title: "展开", icon: "arrow.up.left.and.arrow.down.right") {
+                            withAnimation(.snappy) { expanded = true }
+                        }
+                        .padding(8)
+                    }
+            }
+        }
+    }
+
+    private func pill(title: String, icon: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: icon)
+                .font(.caption2.weight(.semibold))
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(.ultraThinMaterial, in: Capsule())
+                .foregroundStyle(.primary)
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 /// 推荐流卡片：比吧页列表更接近原版首页——标题、正文摘要、图片区、底部作者/回复。
 struct FeedThreadCard: View {
     let thread: ForumThread
@@ -215,8 +270,7 @@ struct FeedThreadCard: View {
             }
 
             if thread.previewImages.count == 1, let image = thread.previewImages.first {
-                FeedCoverImage(image: image)
-                    .allowsHitTesting(false)
+                FeedExpandableImage(image: image)
             } else if !thread.previewImages.isEmpty {
                 TiebaMediaGrid(images: thread.previewImages, onTap: { _ in })
                     .allowsHitTesting(false)

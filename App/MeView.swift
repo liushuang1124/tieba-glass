@@ -5,6 +5,8 @@ struct MeView: View {
     @State private var account = AccountStore.shared
     @State private var settings = SettingsStore.shared
     @State private var showLogin = false
+    @State private var cacheBytes = 0
+    @State private var showClearCache = false
 
     var body: some View {
         NavigationStack {
@@ -26,6 +28,8 @@ struct MeView: View {
                         ("转场", "缩放 (zoom)")
                     ])
 
+                    cacheSection
+
                     section(title: "关于", rows: [
                         ("版本", appVersion),
                         ("模式", account.isLoggedIn ? "登录 / 只读" : "匿名 / 只读"),
@@ -37,6 +41,18 @@ struct MeView: View {
             .background(TiebaBackdrop())
             .tiebaTopBlur()
             .navigationTitle("我的")
+            .task { await refreshCacheSize() }
+            .alert("清理图片缓存？", isPresented: $showClearCache) {
+                Button("清理", role: .destructive) {
+                    Task {
+                        await ImagePipeline.shared.clearCache()
+                        await refreshCacheSize()
+                    }
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("会删除已下载的图片缓存，不影响账号、收藏和历史记录。")
+            }
             .sheet(isPresented: $showLogin) {
                 LoginSheet { credentials in
                     Task { await account.signIn(credentials) }
@@ -141,6 +157,43 @@ struct MeView: View {
             .padding(.horizontal, 14)
             .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
         }
+    }
+
+    private var cacheSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("存储")
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            Button {
+                showClearCache = true
+            } label: {
+                HStack {
+                    Text("清理图片缓存")
+                    Spacer(minLength: 8)
+                    Text(cacheLabel)
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "chevron.right")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 13)
+                .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
+    private var cacheLabel: String {
+        guard cacheBytes > 0 else { return "0 KB" }
+        return ByteCountFormatter.string(fromByteCount: Int64(cacheBytes), countStyle: .file)
+    }
+
+    private func refreshCacheSize() async {
+        cacheBytes = await ImagePipeline.shared.cacheDiskBytes()
     }
 
     private func section(title: String, rows: [(String, String)]) -> some View {

@@ -189,6 +189,29 @@ struct FeedCoverImage: View {
     }
 }
 
+/// 首页普通单图：按原比例完整显示，不裁切。
+struct FeedFullImage: View {
+    let image: TiebaImage
+
+    var body: some View {
+        CachedAsyncImage(
+            url: image.displayURL(highQuality: true),
+            targetSize: CGSize(width: 1000, height: 1000)
+        ) { phase in
+            if let uiImage = phase.image {
+                uiImage
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxWidth: .infinity)
+            } else {
+                Color(uiColor: .secondarySystemBackground)
+                    .frame(height: 200)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+    }
+}
+
 /// 首页单图：默认 240pt 裁切收起，点「展开」后按原比例完整显示，并自动换成原图。
 struct FeedExpandableImage: View {
     let image: TiebaImage
@@ -279,7 +302,7 @@ struct FeedThreadCard: View {
                 if Self.isLongImage(image) {
                     FeedExpandableImage(image: image)
                 } else {
-                    FeedCoverImage(image: image)
+                    FeedFullImage(image: image)
                         .allowsHitTesting(false)
                 }
             } else if !thread.previewImages.isEmpty {

@@ -73,17 +73,27 @@ final class HomeFeedModel {
     /// 单图卡整宽（420）、多图九宫格（220），否则缓存 key 对不上。
     private func prefetchImages(in threads: [ForumThread]) {
         let highQuality = SettingsStore.shared.effectiveHighQuality
-        let single = threads.filter { $0.previewImages.count == 1 }
+        let singles = threads.filter { $0.previewImages.count == 1 }
+        let longURLs = singles
+            .filter { ($0.previewImages.first?.pixelAspectRatio ?? 1) < 0.3 }
+            .flatMap { $0.previewImages }
+            .compactMap { $0.displayURL(highQuality: true) }
+        let normalURLs = singles
+            .filter { ($0.previewImages.first?.pixelAspectRatio ?? 1) >= 0.3 }
             .flatMap { $0.previewImages }
             .compactMap { $0.displayURL(highQuality: true) }
         let multi = threads.filter { $0.previewImages.count > 1 }
             .flatMap { $0.previewImages }
             .compactMap { $0.displayURL(highQuality: highQuality) }
-        guard !single.isEmpty || !multi.isEmpty else { return }
+        guard !longURLs.isEmpty || !normalURLs.isEmpty || !multi.isEmpty else { return }
         Task {
             await ImagePipeline.shared.prefetch(
-                single,
+                longURLs,
                 targetSize: CGSize(width: 1000, height: 700)
+            )
+            await ImagePipeline.shared.prefetch(
+                normalURLs,
+                targetSize: CGSize(width: 1000, height: 1000)
             )
             await ImagePipeline.shared.prefetch(
                 multi,

@@ -248,10 +248,10 @@ struct FeedExpandableImage: View {
 struct FeedThreadCard: View {
     let thread: ForumThread
 
-    /// 宽高比低于 0.55（约高于 1.8:1）才算超长图，只有这种才收起+展开。
+    /// 只有长截图这种极端比例才收起+展开：宽高比 < 0.3（高度 > 3.3 倍宽度）。
     private static func isLongImage(_ image: TiebaImage) -> Bool {
         guard let ratio = image.pixelAspectRatio else { return false }
-        return ratio < 0.55
+        return ratio < 0.3
     }
 
     var body: some View {

@@ -18,11 +18,11 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 关掉系统那条长度固定的边缘模糊，改用顶部 100pt 的自绘渐变模糊。
+    /// 系统默认的顶栏渐进模糊（iOS 26 soft）。
     func tiebaTopBlur() -> some View {
         self
             .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。

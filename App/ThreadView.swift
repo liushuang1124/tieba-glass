@@ -66,13 +66,16 @@ struct ThreadView: View {
                 }
             }
             .padding(.horizontal, TiebaTheme.pagePadding)
-            .padding(.vertical, 12)
+            .padding(.top, 52)
+            .padding(.bottom, 12)
         }
         .background(TiebaBackdrop())
         .background(SwipeBackEnabler().frame(width: 0, height: 0))
-        .tiebaTopBlur()
-        .navigationTitle(model.title ?? (route.forum.isEmpty ? "帖子" : route.forum))
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .overlay(alignment: .top) {
+            GlassTopBar(title: model.title ?? (route.forum.isEmpty ? "帖子" : route.forum))
+        }
         .refreshable { await model.reload(route: route) }
         .task { await model.loadIfNeeded(route: route) }
         .fullScreenCover(item: $selectedImage) { image in

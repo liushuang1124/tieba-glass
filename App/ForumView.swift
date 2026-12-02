@@ -39,13 +39,16 @@ struct ForumView: View {
                 }
             }
             .padding(.horizontal, TiebaTheme.pagePadding)
-            .padding(.vertical, 12)
+            .padding(.top, 52)
+            .padding(.bottom, 12)
         }
         .background(TiebaBackdrop())
         .background(SwipeBackEnabler().frame(width: 0, height: 0))
-        .tiebaTopBlur()
-        .navigationTitle(forumName)
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
+        .scrollEdgeEffectHidden(true, for: .top)
+        .overlay(alignment: .top) {
+            GlassTopBar(title: forumName)
+        }
         .refreshable { await model.reload(forum: forumName, sort: sort, onlyGood: onlyGood) }
         .task { await model.loadIfNeeded(forum: forumName, sort: sort, onlyGood: onlyGood) }
         .onChange(of: onlyGood) { _, _ in

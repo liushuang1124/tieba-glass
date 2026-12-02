@@ -250,7 +250,7 @@ struct FeedThreadCard: View {
 
     /// 宽高比低于 0.55（约高于 1.8:1）才算超长图，只有这种才收起+展开。
     private static func isLongImage(_ image: TiebaImage) -> Bool {
-        guard let ratio = image.aspectRatio else { return false }
+        guard let ratio = image.pixelAspectRatio else { return false }
         return ratio < 0.55
     }
 

@@ -18,11 +18,11 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 系统默认的顶栏渐进模糊。
+    /// 系统顶栏效果：hard 会在导航栏边缘截断，不会像 soft 那样往下拖很长。
     func tiebaTopBlur() -> some View {
         self
             .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollEdgeEffectStyle(.soft, for: .top)
+            .scrollEdgeEffectStyle(.hard, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。

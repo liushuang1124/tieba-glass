@@ -26,8 +26,9 @@ final class VariableBlurUIView: UIVisualEffectView {
     private var variableFilter: NSObject?
 
     init(maxBlurRadius: CGFloat, direction: VariableBlurDirection) {
-        super.init(effect: UIBlurEffect(style: .regular))
+        super.init(effect: nil)
         isUserInteractionEnabled = false
+        backgroundColor = .clear
         configure(maxBlurRadius: maxBlurRadius, direction: direction)
     }
 

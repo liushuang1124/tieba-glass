@@ -43,7 +43,6 @@ struct ForumView: View {
             .padding(.bottom, 12)
         }
         .background(TiebaBackdrop())
-        .background(SwipeBackEnabler().frame(width: 0, height: 0))
         .toolbar(.hidden, for: .navigationBar)
         .scrollEdgeEffectHidden(true, for: .top)
         .overlay(alignment: .top) {

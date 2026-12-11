@@ -39,30 +39,6 @@ extension View {
     }
 }
 
-/// App Store 式状态栏：页面同色从顶部实色渐变到透明，只覆盖状态栏高度。
-struct TopStatusFade: View {
-    var height: CGFloat = 58
-
-    var body: some View {
-        LinearGradient(
-            stops: [
-                .init(color: base.opacity(1.0), location: 0),
-                .init(color: base.opacity(0.85), location: 0.55),
-                .init(color: base.opacity(0.0), location: 1)
-            ],
-            startPoint: .top,
-            endPoint: .bottom
-        )
-        .frame(height: height)
-        .frame(maxWidth: .infinity, alignment: .top)
-        .allowsHitTesting(false)
-    }
-
-    private var base: Color {
-        Color(uiColor: .systemGroupedBackground)
-    }
-}
-
 struct AvatarView: View {
     let portrait: String?
     var size: CGFloat = 34

@@ -6,7 +6,8 @@ struct TiebaGlassApp: App {
         WindowGroup {
             RootTabView()
                 .overlay(alignment: .top) {
-                    TopStatusFade()
+                    StatusBarMaterial()
+                        .frame(height: 62)
                         .ignoresSafeArea(edges: .top)
                 }
         }

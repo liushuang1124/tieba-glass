@@ -20,7 +20,7 @@ struct RootTabView: View {
         // iOS 26：底栏随滚动自动收起，液态玻璃是系统行为。
         .tabBarMinimizeBehavior(.onScrollDown)
         .onAppear {
-            SwipeBackInstaller.shared.installIfNeeded()
+            SwipeBackInteractive.shared.installIfNeeded()
         }
     }
 }

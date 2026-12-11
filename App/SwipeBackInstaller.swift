@@ -3,7 +3,7 @@ import UIKit
 
 /// 全屏右滑返回：在 window 上装水平 pan，屏幕任意位置右滑都能 pop。
 /// 纵向滚动、点击、横向滚动的子视图都不受影响。
-final class SwipeBackInstaller {
+final class SwipeBackInstaller: NSObject {
     static let shared = SwipeBackInstaller()
 
     private var pan: UIPanGestureRecognizer?
@@ -11,7 +11,9 @@ final class SwipeBackInstaller {
     private weak var startTop: UIViewController?
     private var isHorizontalSwipe = false
 
-    private init() {}
+    private override init() {
+        super.init()
+    }
 
     func installIfNeeded() {
         guard let scene = UIApplication.shared.connectedScenes

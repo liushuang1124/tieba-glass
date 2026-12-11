@@ -36,7 +36,7 @@ final class StatusBarBlurUIView: UIView {
             UIColor.black.cgColor,
             UIColor.clear.cgColor
         ]
-        fadeMask.locations = [0, 0.55, 1]
+        fadeMask.locations = [0, 0.70, 1]
         fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
         fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
         layer.mask = fadeMask

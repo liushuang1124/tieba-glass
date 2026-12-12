@@ -16,6 +16,7 @@ struct StatusBarBlur: UIViewRepresentable {
 final class StatusBarBlurUIView: UIView {
     private let effectView = UIVisualEffectView(effect: UIBlurEffect(style: .regular))
     private let alphaMask = CAGradientLayer()
+    private var blurAnimator: UIViewPropertyAnimator?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -49,6 +50,16 @@ final class StatusBarBlurUIView: UIView {
 
         // 关键：挂在容器 layer 上，而不是 effectView.layer。
         layer.mask = alphaMask
+
+        // fractionComplete 控制模糊强度（0 = 完整，1 = 无模糊），不是透明度。
+        let animator = UIViewPropertyAnimator(duration: 1, curve: .linear) { [weak effectView] in
+            effectView?.effect = nil
+        }
+        animator.startAnimation()
+        animator.pauseAnimation()
+        animator.fractionComplete = 0.42
+        animator.pausesOnCompletion = true
+        blurAnimator = animator
     }
 
     required init?(coder: NSCoder) {

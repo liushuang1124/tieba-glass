@@ -14,7 +14,7 @@ struct StatusBarBlur: UIViewRepresentable {
 }
 
 final class StatusBarBlurUIView: UIView {
-    private let effectView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
+    private let effectView = UIVisualEffectView(effect: UIBlurEffect(style: .regular))
     private let alphaMask = CAGradientLayer()
 
     override init(frame: CGRect) {
@@ -36,11 +36,11 @@ final class StatusBarBlurUIView: UIView {
 
         // 纯 Alpha 遮罩：颜色始终是黑色，只改变透明度。
         alphaMask.colors = [
-            UIColor.black.withAlphaComponent(1.00).cgColor,
-            UIColor.black.withAlphaComponent(1.00).cgColor,
-            UIColor.black.withAlphaComponent(0.75).cgColor,
-            UIColor.black.withAlphaComponent(0.30).cgColor,
-            UIColor.black.withAlphaComponent(0.00).cgColor
+            UIColor.black.cgColor,                              // alpha 1.0
+            UIColor.black.cgColor,                              // alpha 1.0
+            UIColor.black.withAlphaComponent(0.75).cgColor,     // alpha 0.75
+            UIColor.black.withAlphaComponent(0.30).cgColor,     // alpha 0.30
+            UIColor.clear.cgColor                               // alpha 0.0
         ]
         alphaMask.locations = [0, 0.55, 0.70, 0.85, 1]
         alphaMask.startPoint = CGPoint(x: 0.5, y: 0)

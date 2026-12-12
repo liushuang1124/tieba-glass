@@ -27,6 +27,8 @@ struct ForumHomeView: View {
                 .padding(.bottom, 36)
             }
             .scrollDismissesKeyboard(.interactively)
+            .ignoresSafeArea(edges: .top)
+            .contentMargins(.top, 100, for: .scrollContent)
             .background(TiebaBackdrop())
             .tiebaTopBlur()
             .navigationTitle("首页")

@@ -1,7 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// 顶部 50pt 原生模糊：systemUltraThinMaterial，底部最后 10pt 渐隐。
+/// 顶部 50pt 原生渐进模糊。
+/// 关键点：Alpha 遮罩直接挂在 UIVisualEffectView.layer.mask 上，
+/// 让模糊输出本身按 Alpha 渐隐，而不是给整层降 opacity 或盖颜色。
 struct StatusBarBlur: UIViewRepresentable {
     func makeUIView(context: Context) -> StatusBarBlurUIView {
         StatusBarBlurUIView()
@@ -12,7 +14,7 @@ struct StatusBarBlur: UIViewRepresentable {
 
 final class StatusBarBlurUIView: UIView {
     private let effectView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
-    private let fadeMask = CAGradientLayer()
+    private let alphaMask = CAGradientLayer()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -31,16 +33,20 @@ final class StatusBarBlurUIView: UIView {
             effectView.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
 
-        // 只让底部 10pt（50pt 的 80%→100%）渐隐，其余保持完整模糊。
-        fadeMask.colors = [
-            UIColor.black.cgColor,
-            UIColor.black.cgColor,
-            UIColor.clear.cgColor
+        // 真正的 Alpha 渐变：只有透明度变化，没有额外颜色。
+        alphaMask.colors = [
+            UIColor.black.withAlphaComponent(1.00).cgColor,
+            UIColor.black.withAlphaComponent(1.00).cgColor,
+            UIColor.black.withAlphaComponent(0.65).cgColor,
+            UIColor.black.withAlphaComponent(0.20).cgColor,
+            UIColor.black.withAlphaComponent(0.00).cgColor
         ]
-        fadeMask.locations = [0, 0.80, 1]
-        fadeMask.startPoint = CGPoint(x: 0.5, y: 0)
-        fadeMask.endPoint = CGPoint(x: 0.5, y: 1)
-        layer.mask = fadeMask
+        alphaMask.locations = [0, 0.60, 0.75, 0.90, 1]
+        alphaMask.startPoint = CGPoint(x: 0.5, y: 0)
+        alphaMask.endPoint = CGPoint(x: 0.5, y: 1)
+        alphaMask.type = .axial
+
+        effectView.layer.mask = alphaMask
     }
 
     required init?(coder: NSCoder) {
@@ -51,7 +57,7 @@ final class StatusBarBlurUIView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        fadeMask.frame = bounds
+        alphaMask.frame = effectView.bounds
         CATransaction.commit()
     }
 }

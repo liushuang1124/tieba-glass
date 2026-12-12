@@ -12,6 +12,8 @@ struct BlurUIKitTopBar: UIViewRepresentable {
         view.direction = .down
         view.minimumBlurRadius = 0
         view.maximumBlurRadius = maximumBlurRadius
+        // 前 50% 保持满模糊，之后线性渐隐到 0（BlurUIKit 的公开渐变能力）。
+        view.blurMaximumRadiusInset = .relative(fraction: 0.5)
         // 不要任何着色渐变，只要模糊。
         view.dimmingTintColor = nil
         view.dimmingAlpha = nil

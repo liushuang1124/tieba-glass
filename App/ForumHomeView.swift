@@ -31,7 +31,6 @@ struct ForumHomeView: View {
             .contentMargins(.top, 100, for: .scrollContent)
             .background(TiebaBackdrop())
             .tiebaTopBlur()
-            .navigationTitle("首页")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {

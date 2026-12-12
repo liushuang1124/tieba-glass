@@ -18,11 +18,11 @@ struct TiebaBackdrop: View {
 }
 
 extension View {
-    /// 顶栏不加任何系统模糊，只有最顶部的状态栏渐变（TopStatusFade）。
+    /// App Store 同款：系统顶栏渐进模糊，内容滚到下面时才出现，无硬边。
     func tiebaTopBlur() -> some View {
         self
             .toolbarBackground(.hidden, for: .navigationBar)
-            .scrollEdgeEffectHidden(true, for: .top)
+            .scrollEdgeEffectStyle(.soft, for: .top)
     }
 
     /// 标准玻璃卡片：内边距 + 连续圆角。

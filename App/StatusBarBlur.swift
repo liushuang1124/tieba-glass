@@ -40,10 +40,10 @@ final class StatusBarBlurUIView: UIView {
             UIColor.black.cgColor,                              // alpha 1.0
             UIColor.black.cgColor,                              // alpha 1.0
             UIColor.black.withAlphaComponent(0.75).cgColor,     // alpha 0.75
-            UIColor.black.withAlphaComponent(0.30).cgColor,     // alpha 0.30
+            UIColor.black.withAlphaComponent(0.25).cgColor,     // alpha 0.25
             UIColor.clear.cgColor                               // alpha 0.0
         ]
-        alphaMask.locations = [0, 0.55, 0.70, 0.85, 1]
+        alphaMask.locations = [0, 0.60, 0.75, 0.90, 1]
         alphaMask.startPoint = CGPoint(x: 0.5, y: 0)
         alphaMask.endPoint = CGPoint(x: 0.5, y: 1)
         alphaMask.type = .axial

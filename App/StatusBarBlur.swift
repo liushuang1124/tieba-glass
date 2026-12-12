@@ -2,8 +2,9 @@ import SwiftUI
 import UIKit
 
 /// 顶部 50pt 原生渐进模糊。
-/// 关键点：Alpha 遮罩直接挂在 UIVisualEffectView.layer.mask 上，
-/// 让模糊输出本身按 Alpha 渐隐，而不是给整层降 opacity 或盖颜色。
+/// 注意：mask 必须挂在“容器”上，而不是 UIVisualEffectView 自己身上。
+/// UIVisualEffectView 的 backdrop 是独立图层，给它自身设 mask 经常不生效，
+/// 容器 mask 会先合成模糊结果，再按 Alpha 渐隐。
 struct StatusBarBlur: UIViewRepresentable {
     func makeUIView(context: Context) -> StatusBarBlurUIView {
         StatusBarBlurUIView()
@@ -13,7 +14,7 @@ struct StatusBarBlur: UIViewRepresentable {
 }
 
 final class StatusBarBlurUIView: UIView {
-    private let effectView = UIVisualEffectView(effect: UIBlurEffect(style: .light))
+    private let effectView = UIVisualEffectView(effect: UIBlurEffect(style: .systemUltraThinMaterial))
     private let alphaMask = CAGradientLayer()
 
     override init(frame: CGRect) {
@@ -33,21 +34,21 @@ final class StatusBarBlurUIView: UIView {
             effectView.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
 
-        // 真正的 Alpha 渐变：只有透明度变化，没有额外颜色。
+        // 纯 Alpha 遮罩：颜色始终是黑色，只改变透明度。
         alphaMask.colors = [
             UIColor.black.withAlphaComponent(1.00).cgColor,
             UIColor.black.withAlphaComponent(1.00).cgColor,
-            UIColor.black.withAlphaComponent(0.80).cgColor,
-            UIColor.black.withAlphaComponent(0.40).cgColor,
-            UIColor.black.withAlphaComponent(0.15).cgColor,
+            UIColor.black.withAlphaComponent(0.75).cgColor,
+            UIColor.black.withAlphaComponent(0.30).cgColor,
             UIColor.black.withAlphaComponent(0.00).cgColor
         ]
-        alphaMask.locations = [0, 0.50, 0.65, 0.80, 0.90, 1]
+        alphaMask.locations = [0, 0.55, 0.70, 0.85, 1]
         alphaMask.startPoint = CGPoint(x: 0.5, y: 0)
         alphaMask.endPoint = CGPoint(x: 0.5, y: 1)
         alphaMask.type = .axial
 
-        effectView.layer.mask = alphaMask
+        // 关键：挂在容器 layer 上，而不是 effectView.layer。
+        layer.mask = alphaMask
     }
 
     required init?(coder: NSCoder) {
@@ -58,7 +59,7 @@ final class StatusBarBlurUIView: UIView {
         super.layoutSubviews()
         CATransaction.begin()
         CATransaction.setDisableActions(true)
-        alphaMask.frame = effectView.bounds
+        alphaMask.frame = bounds
         CATransaction.commit()
     }
 }

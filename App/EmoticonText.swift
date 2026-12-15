@@ -10,6 +10,15 @@ struct EmoticonText: View {
     var lineSpacing: CGFloat = 0
 
     @State private var images: [String: UIImage] = [:]
+    private let tokens: [Token]
+    private static let regex = try? NSRegularExpression(pattern: "image_emoticon(\\d+)")
+
+    init(text: String, font: Font, lineSpacing: CGFloat = 0) {
+        self.text = text
+        self.font = font
+        self.lineSpacing = lineSpacing
+        self.tokens = Self.parse(text)
+    }
 
     private enum Token {
         case text(String)
@@ -27,7 +36,7 @@ struct EmoticonText: View {
     }
 
     private var composed: Text {
-        Self.parse(text).reduce(Text("")) { partial, token in
+        tokens.reduce(Text("")) { partial, token in
             switch token {
             case let .text(value):
                 return partial + Text(value)
@@ -41,7 +50,7 @@ struct EmoticonText: View {
     }
 
     private func loadEmoticons() async {
-        let codes = Set(Self.parse(text).compactMap { token -> String? in
+        let codes = Set(tokens.compactMap { token -> String? in
             if case let .emoticon(code) = token {
                 return code
             }
@@ -74,7 +83,7 @@ struct EmoticonText: View {
     }
 
     private static func parse(_ text: String) -> [Token] {
-        guard let regex = try? NSRegularExpression(pattern: "image_emoticon(\\d+)") else {
+        guard let regex else {
             return [.text(text)]
         }
         let nsText = text as NSString

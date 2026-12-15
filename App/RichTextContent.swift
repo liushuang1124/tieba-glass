@@ -13,6 +13,18 @@ struct RichTextContent: View {
         case code(String)
     }
 
+    private let segments: [Segment]
+    private static let codeRegex: NSRegularExpression? = try? NSRegularExpression(
+        pattern: "(?s)```[a-zA-Z0-9_+\\-]*\\n?(.*?)```|\\[code\\](.*?)\\[/code\\]|<pre[^>]*>(.*?)</pre>"
+    )
+
+    init(text: String, font: Font, lineSpacing: CGFloat = 0) {
+        self.text = text
+        self.font = font
+        self.lineSpacing = lineSpacing
+        self.segments = Self.parse(text)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ForEach(segments.indices, id: \.self) { index in
@@ -42,13 +54,8 @@ struct RichTextContent: View {
         )
     }
 
-    private var segments: [Segment] {
-        Self.parse(text)
-    }
-
     private static func parse(_ text: String) -> [Segment] {
-        let pattern = "(?s)```[a-zA-Z0-9_+\\-]*\\n?(.*?)```|\\[code\\](.*?)\\[/code\\]|<pre[^>]*>(.*?)</pre>"
-        guard let regex = try? NSRegularExpression(pattern: pattern) else {
+        guard let regex = codeRegex else {
             return [.text(text)]
         }
         let nsText = text as NSString

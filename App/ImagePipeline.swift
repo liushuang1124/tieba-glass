@@ -72,10 +72,28 @@ actor ImagePipeline {
 
     /// 列表加载完后预热首屏图片，滚动时命中率更高。
     /// 低电量模式下直接跳过，省流量也省电。
+    /// 去重后限制 12 张、最多 4 路并发，避免滚动时后台解码抢 CPU 掉帧。
     func prefetch(_ urls: [URL], targetSize: CGSize?) {
         guard !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-        for url in urls.prefix(24) {
-            Task { _ = await self.image(for: url, targetSize: targetSize) }
+        var seen = Set<String>()
+        let unique = urls.filter { seen.insert($0.absoluteString).inserted }
+        let limited = Array(unique.prefix(12))
+        guard !limited.isEmpty else { return }
+
+        Task {
+            await withTaskGroup(of: Void.self) { group in
+                var iterator = limited.makeIterator()
+                for _ in 0..<min(4, limited.count) {
+                    if let url = iterator.next() {
+                        group.addTask { _ = await self.image(for: url, targetSize: targetSize) }
+                    }
+                }
+                while await group.next() != nil {
+                    if let url = iterator.next() {
+                        group.addTask { _ = await self.image(for: url, targetSize: targetSize) }
+                    }
+                }
+            }
         }
     }
 

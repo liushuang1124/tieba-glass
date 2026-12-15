@@ -194,6 +194,12 @@ struct FeedCoverImage: View {
 struct FeedFullImage: View {
     let image: TiebaImage
 
+    /// 用接口给的宽高比提前占位，图片加载前后高度不变，滚动不会跳。
+    private var ratio: CGFloat {
+        let raw = image.pixelAspectRatio ?? (4.0 / 3.0)
+        return CGFloat(min(max(raw, 0.3), 3.0))
+    }
+
     var body: some View {
         CachedAsyncImage(
             url: image.displayURL(highQuality: true),
@@ -206,9 +212,10 @@ struct FeedFullImage: View {
                     .frame(maxWidth: .infinity)
             } else {
                 Color(uiColor: .secondarySystemBackground)
-                    .frame(height: 200)
             }
         }
+        .aspectRatio(ratio, contentMode: .fit)
+        .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
@@ -217,6 +224,12 @@ struct FeedFullImage: View {
 struct FeedExpandableImage: View {
     let image: TiebaImage
     @State private var expanded = false
+
+    /// 展开后也提前按真实比例占位，避免图片加载完高度突变。
+    private var expandedRatio: CGFloat {
+        let raw = image.pixelAspectRatio ?? 0.5
+        return CGFloat(min(max(raw, 0.1), 3.0))
+    }
 
     var body: some View {
         Group {
@@ -233,9 +246,10 @@ struct FeedExpandableImage: View {
                     } else {
                         ProgressView()
                             .frame(maxWidth: .infinity)
-                            .frame(height: 240)
                     }
                 }
+                .aspectRatio(expandedRatio, contentMode: .fit)
+                .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(alignment: .bottomTrailing) {
                     pill(title: "收起", icon: "arrow.down.right.and.arrow.up.left") {

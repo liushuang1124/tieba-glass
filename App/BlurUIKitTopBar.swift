@@ -7,6 +7,9 @@ struct BlurUIKitTopBarLayer: View {
 
     var body: some View {
         VariableBlur(direction: .down)
+            // 默认 dimming 是 systemBackground 0.5/0.25，会发白；关掉它，其余保持默认。
+            .dimmingTintColor(nil)
+            .dimmingAlpha(nil)
             .frame(maxWidth: .infinity)
             .frame(height: height)
             .ignoresSafeArea(edges: .top)

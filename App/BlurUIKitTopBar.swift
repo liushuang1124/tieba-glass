@@ -1,22 +1,13 @@
 import BlurUIKit
 import SwiftUI
 
-/// 直接用 BlurUIKit 的 VariableBlurView：
-/// 它把 variableBlur CAFilter 装在 UIVisualEffectView 的 backdrop 子视图上，
-/// 这是真正能对实时背景做渐变模糊的实现。
+/// 直接用 BlurUIKit 的 VariableBlurView，参数全部使用库默认值：
+/// direction .down、minimumBlurRadius 0、maximumBlurRadius 3.5、
+/// blurMaximumRadiusInset nil、dimmingTintColor .systemBackground、
+/// dimmingAlpha 浅色 0.5 / 深色 0.25。
 struct BlurUIKitTopBar: UIViewRepresentable {
-    var maximumBlurRadius: CGFloat = 4
-
     func makeUIView(context: Context) -> VariableBlurView {
         let view = VariableBlurView()
-        view.direction = .down
-        view.minimumBlurRadius = 0
-        view.maximumBlurRadius = maximumBlurRadius
-        // 前 50% 保持满模糊，之后线性渐隐到 0（BlurUIKit 的公开渐变能力）。
-        view.blurMaximumRadiusInset = .relative(fraction: 0.5)
-        // 不要任何着色渐变，只要模糊。
-        view.dimmingTintColor = nil
-        view.dimmingAlpha = nil
         view.backgroundColor = .clear
         view.isUserInteractionEnabled = false
         return view

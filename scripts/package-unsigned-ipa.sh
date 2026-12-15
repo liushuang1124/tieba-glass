@@ -13,6 +13,12 @@ fi
 rm -rf Payload dist
 mkdir -p Payload dist
 cp -R "${APP_PATH}" Payload/
+
+# 允许 ProMotion 高帧率（INFOPLIST_KEY_ 不支持任意自定义键，这里直接写入）。
+PLIST="Payload/$(basename "${APP_PATH}")/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :CADisableMinimumFrameDurationOnPhone" "${PLIST}" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CADisableMinimumFrameDurationOnPhone bool true" "${PLIST}"
+
 zip -qry "dist/TiebaGlass-unsigned.ipa" Payload
 shasum -a 256 "dist/TiebaGlass-unsigned.ipa" | tee "dist/TiebaGlass-unsigned.ipa.sha256"
 
